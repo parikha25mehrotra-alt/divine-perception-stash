@@ -50,25 +50,27 @@ are imported once as the starting stock. After that you edit quantities in the s
 record orders, and can export back to a spreadsheet at any time. You can also re-import
 a sheet later if you ever want to reset from Excel.
 
-## Talking to your other app (design-driven-sync)
+## Feeding fabric levels to design-driven-sync
 
-You said it needs very little — orders and main fabrics. Suggested approach:
+This site is the source of fabric levels and reports raw square-centimetres only —
+no yields, no unit counts — so no calculation is duplicated on the other side.
 
-1. This site becomes the source of truth and exposes two small public endpoints,
-   protected by a shared secret key:
-   - **read**: for each design — main fabric name, remaining stock, units still
-     buildable, and whether the listing should be paused (hard-stop rule).
-   - **write**: the other app posts an order (design, product type, size, quantity)
-     and this site deducts the materials automatically and logs it.
-2. A **Sync** screen here shows the connection status, the exact link and key to paste
-   into the other app, a live preview of what it will see, and a log of every order
-   received.
-3. Until the other app is wired up, the same screen lets you paste or type platform
-   demand manually, so nothing is blocked.
+1. **Push (primary, instant).** Whenever a main fabric level changes — stock edit,
+   spreadsheet import, or an order deduction — this site sends
+   `POST https://design-driven-sync.lovable.app/api/public/webhooks/fabric-levels`
+   with the `X-Gateway-Auth-Token` header and a body of
+   `{ "levels": [{ "design": "Pink Sherbet", "main_fabric_cm2": 22755 }] }`,
+   covering every active design.
+2. **Pull (fallback).** This site also publishes the same list at
+   `/api/public/fabric-levels`, so the other app's 15-minute check can pick it up if a
+   push is ever missed.
+3. A **Sync** screen shows connection status, a live preview of exactly what is sent,
+   a "send now" button, and a log of every push with its result, so failures are
+   visible and re-sendable.
 
-To make that work — and so your stock is shared, not stuck in one browser — the site
-needs a backend (Lovable Cloud). It stays open with no sign-in, and the sync endpoints
-are protected by the shared key.
+The auth token is stored securely as a project secret — you'll paste the same value
+that the other app expects. For the stock itself to be shared (not stuck in one
+browser) the site needs a backend (Lovable Cloud); it stays open with no sign-in.
 
 ## Look and feel
 
