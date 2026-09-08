@@ -1,0 +1,363 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  BRA_MAIN_MAP,
+  BRA_BAND_MAP,
+  BRA_FOLDOVER_MAP,
+  BRA_BAND_ELASTIC_MAP,
+  BRIEF_MAP,
+  BRA_HARDWARE,
+  BRA_INNER_FACTOR,
+} from "./inventory-data";
+
+export type MaterialRow = {
+  id: number;
+  name: string;
+  category: string;
+  unit: string;
+  quantity: number;
+  low_stock_threshold: number;
+  supplier_name: string;
+  supplier_phone: string;
+  cost_per_unit: number;
+};
+
+export type DesignRow = {
+  id: number;
+  name: string;
+  notes: string;
+  main_fabric_id: number | null;
+  inner_fabric_id: number | null;
+  closure_fabric_id: number | null;
+  band_fabric_id: number | null;
+  foldover_elastic_id: number | null;
+  band_elastic_id: number | null;
+  active: boolean;
+};
+
+export type OrderRow = {
+  id: string;
+  created_at: string;
+  design_id: number | null;
+  design_name: string;
+  product_type: string;
+  size: string;
+  quantity: number;
+  channel: string;
+  notes: string;
+  fabric_used: number;
+};
+
+export type SyncRow = {
+  id: string;
+  created_at: string;
+  direction: string;
+  status: string;
+  http_status: number | null;
+  levels_count: number;
+  message: string;
+};
+
+const db = supabase as unknown as {
+  from: (t: string) => any;
+};
+
+/* ── Shelves (categories grouped for navigation) ─────────────────────────── */
+
+export type ShelfId = "fabric" | "elastics" | "hardware" | "threads" | "stickers" | "packaging";
+
+export const SHELVES: {
+  id: ShelfId;
+  label: string;
+  emoji: string;
+  blurb: string;
+  categories: string[];
+}[] = [
+  {
+    id: "fabric",
+    label: "Fabrics",
+    emoji: "🧵",
+    blurb: "Main, inner, closure and band fabrics",
+    categories: ["main_fabric", "inner_fabric", "closure_fabric", "band_fabric", "closure_band_fabric"],
+  },
+  {
+    id: "elastics",
+    label: "Elastics",
+    emoji: "🎀",
+    blurb: "Foldover and band elastics",
+    categories: ["foldover_elastic", "band_elastic"],
+  },
+  {
+    id: "hardware",
+    label: "Hardware",
+    emoji: "⚙️",
+    blurb: "Rings, sliders, hooks and eyes",
+    categories: ["rings", "sliders", "hooks", "eyes"],
+  },
+  { id: "threads", label: "Threads", emoji: "🪡", blurb: "Every thread colour", categories: ["thread"] },
+  {
+    id: "stickers",
+    label: "Size stickers",
+    emoji: "🏷️",
+    blurb: "Bra and brief size labels",
+    categories: ["sticker_bra", "sticker_brief"],
+  },
+  {
+    id: "packaging",
+    label: "Packaging",
+    emoji: "📦",
+    blurb: "Bags, boxes and fabric labels",
+    categories: ["box", "courier_bag", "packaging_bag", "fabric_label"],
+  },
+];
+
+export const CATEGORY_LABELS: Record<string, string> = {
+  main_fabric: "Main fabric",
+  inner_fabric: "Inner fabric",
+  closure_fabric: "Closure fabric",
+  band_fabric: "Band fabric",
+  closure_band_fabric: "Closure / band fabric",
+  foldover_elastic: "Foldover elastic",
+  band_elastic: "Band elastic",
+  rings: "Rings",
+  sliders: "Sliders",
+  hooks: "Hooks",
+  eyes: "Eyes",
+  thread: "Thread",
+  sticker_bra: "Bra size sticker",
+  sticker_brief: "Brief size sticker",
+  box: "Box",
+  courier_bag: "Courier bag",
+  packaging_bag: "Packaging bag",
+  fabric_label: "Fabric label",
+};
+
+export function shelfOf(category: string): ShelfId {
+  return SHELVES.find((s) => s.categories.includes(category))?.id ?? "packaging";
+}
+
+export const UNIT_LABEL: Record<string, string> = { cm: "cm", cm2: "cm²", count: "pcs" };
+
+/* ── Queries ─────────────────────────────────────────────────────────────── */
+
+export function useMaterials() {
+  return useQuery({
+    queryKey: ["materials"],
+    queryFn: async (): Promise<MaterialRow[]> => {
+      const { data, error } = await db.from("materials").select("*").order("id");
+      if (error) throw error;
+      return (data ?? []).map((m: MaterialRow) => ({
+        ...m,
+        quantity: Number(m.quantity),
+        low_stock_threshold: Number(m.low_stock_threshold),
+        cost_per_unit: Number(m.cost_per_unit),
+      }));
+    },
+  });
+}
+
+export function useDesigns() {
+  return useQuery({
+    queryKey: ["designs"],
+    queryFn: async (): Promise<DesignRow[]> => {
+      const { data, error } = await db.from("designs").select("*").order("name");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+export function useOrders() {
+  return useQuery({
+    queryKey: ["orders"],
+    queryFn: async (): Promise<OrderRow[]> => {
+      const { data, error } = await db
+        .from("orders")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+export function useSyncLog() {
+  return useQuery({
+    queryKey: ["sync_log"],
+    queryFn: async (): Promise<SyncRow[]> => {
+      const { data, error } = await db
+        .from("sync_log")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(30);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+/* ── Mutations ───────────────────────────────────────────────────────────── */
+
+export function useUpdateMaterial() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, patch }: { id: number; patch: Partial<MaterialRow> }) => {
+      const { error } = await db.from("materials").update(patch).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["materials"] }),
+  });
+}
+
+export function useUpdateDesign() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, patch }: { id: number; patch: Partial<DesignRow> }) => {
+      const { error } = await db.from("designs").update(patch).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["designs"] }),
+  });
+}
+
+/* ── Order deductions (same recipe as the original tool) ─────────────────── */
+
+export type Deduction = { materialId: number; amount: number; label: string };
+
+export function planDeductions(
+  productType: "bra" | "brief",
+  size: string,
+  quantity: number,
+  design: DesignRow,
+  materials: MaterialRow[],
+): Deduction[] {
+  const out: Deduction[] = [];
+  const push = (id: number | null | undefined, amount: number, label: string) => {
+    if (!id || !amount) return;
+    out.push({ materialId: id, amount: amount * quantity, label });
+  };
+  const byCategoryName = (category: string, name: string) =>
+    materials.find((m) => m.category === category && m.name === name)?.id ?? null;
+
+  if (productType === "bra") {
+    const band = size.match(/\d+/)?.[0] ?? "34";
+    const main = BRA_MAIN_MAP[size] ?? 0;
+    push(design.main_fabric_id, main, "Main fabric");
+    push(design.inner_fabric_id, Math.round(main * BRA_INNER_FACTOR), "Inner fabric");
+    push(design.band_fabric_id, BRA_BAND_MAP[size] ?? 0, "Band fabric");
+    push(design.foldover_elastic_id, BRA_FOLDOVER_MAP[band] ?? 0, "Foldover elastic");
+    push(design.band_elastic_id, BRA_BAND_ELASTIC_MAP[band] ?? 0, "Band elastic");
+    push(30, BRA_HARDWARE.rings, "Rings");
+    push(31, BRA_HARDWARE.sliders, "Sliders");
+    push(32, BRA_HARDWARE.hooks, "Hooks");
+    push(33, BRA_HARDWARE.eyes, "Eyes");
+    push(byCategoryName("sticker_bra", size), 1, `Size sticker ${size}`);
+  } else {
+    const b = BRIEF_MAP[size];
+    if (b) {
+      push(design.main_fabric_id, b.main, "Main fabric");
+      push(design.inner_fabric_id, b.inner, "Inner fabric");
+      push(design.band_fabric_id, b.band, "Band fabric");
+      push(design.foldover_elastic_id, b.foldover, "Foldover elastic");
+    }
+    push(byCategoryName("sticker_brief", size), 1, `Size sticker ${size}`);
+  }
+
+  // Shared finishing items
+  push(materials.find((m) => m.category === "fabric_label")?.id ?? null, 1, "Fabric label");
+  push(materials.find((m) => m.category === "packaging_bag")?.id ?? null, 1, "Packaging bag");
+  push(materials.find((m) => m.category === "courier_bag")?.id ?? null, 1, "Courier bag");
+  return out;
+}
+
+export function useRecordOrder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      design: DesignRow;
+      productType: "bra" | "brief";
+      size: string;
+      quantity: number;
+      channel: string;
+      notes: string;
+      materials: MaterialRow[];
+    }) => {
+      const deductions = planDeductions(
+        input.productType,
+        input.size,
+        input.quantity,
+        input.design,
+        input.materials,
+      );
+      for (const d of deductions) {
+        const current = input.materials.find((m) => m.id === d.materialId);
+        if (!current) continue;
+        const next = Math.max(0, Number(current.quantity) - d.amount);
+        const { error } = await db.from("materials").update({ quantity: next }).eq("id", d.materialId);
+        if (error) throw error;
+      }
+      const mainUsed =
+        deductions.find((d) => d.label === "Main fabric")?.amount ?? 0;
+      const { error } = await db.from("orders").insert({
+        design_id: input.design.id,
+        design_name: input.design.name,
+        product_type: input.productType,
+        size: input.size,
+        quantity: input.quantity,
+        channel: input.channel,
+        notes: input.notes,
+        fabric_used: mainUsed,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["materials"] });
+      qc.invalidateQueries({ queryKey: ["orders"] });
+    },
+  });
+}
+
+/* ── Derived helpers ─────────────────────────────────────────────────────── */
+
+export function isLow(m: MaterialRow) {
+  return Number(m.quantity) <= Number(m.low_stock_threshold);
+}
+
+export function stockValue(materials: MaterialRow[]) {
+  return materials.reduce((sum, m) => sum + Number(m.quantity) * Number(m.cost_per_unit), 0);
+}
+
+export function money(n: number) {
+  return "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+}
+
+export function toCsv(materials: MaterialRow[]) {
+  const head = [
+    "id",
+    "name",
+    "category",
+    "unit",
+    "quantity",
+    "low_stock_threshold",
+    "supplier_name",
+    "supplier_phone",
+    "cost_per_unit",
+  ];
+  const lines = materials.map((m) =>
+    [
+      m.id,
+      m.name,
+      m.category,
+      m.unit,
+      m.quantity,
+      m.low_stock_threshold,
+      m.supplier_name,
+      m.supplier_phone,
+      m.cost_per_unit,
+    ]
+      .map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`)
+      .join(","),
+  );
+  return [head.join(","), ...lines].join("\n");
+}

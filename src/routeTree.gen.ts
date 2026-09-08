@@ -10,33 +10,115 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DesignsRouteImport } from './routes/designs'
+import { Route as MaterialsRouteImport } from './routes/materials'
+import { Route as OrdersRouteImport } from './routes/orders'
+import { Route as SyncRouteImport } from './routes/sync'
+import { Route as YieldRouteImport } from './routes/yield'
+import { Route as ApiPublicFabricLevelsRouteImport } from './routes/api/public/fabric-levels'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DesignsRoute = DesignsRouteImport.update({
+  id: '/designs',
+  path: '/designs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MaterialsRoute = MaterialsRouteImport.update({
+  id: '/materials',
+  path: '/materials',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrdersRoute = OrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SyncRoute = SyncRouteImport.update({
+  id: '/sync',
+  path: '/sync',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const YieldRoute = YieldRouteImport.update({
+  id: '/yield',
+  path: '/yield',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicFabricLevelsRoute = ApiPublicFabricLevelsRouteImport.update({
+  id: '/api/public/fabric-levels',
+  path: '/api/public/fabric-levels',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/designs': typeof DesignsRoute
+  '/materials': typeof MaterialsRoute
+  '/orders': typeof OrdersRoute
+  '/sync': typeof SyncRoute
+  '/yield': typeof YieldRoute
+  '/api/public/fabric-levels': typeof ApiPublicFabricLevelsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/designs': typeof DesignsRoute
+  '/materials': typeof MaterialsRoute
+  '/orders': typeof OrdersRoute
+  '/sync': typeof SyncRoute
+  '/yield': typeof YieldRoute
+  '/api/public/fabric-levels': typeof ApiPublicFabricLevelsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/designs': typeof DesignsRoute
+  '/materials': typeof MaterialsRoute
+  '/orders': typeof OrdersRoute
+  '/sync': typeof SyncRoute
+  '/yield': typeof YieldRoute
+  '/api/public/fabric-levels': typeof ApiPublicFabricLevelsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/designs'
+    | '/materials'
+    | '/orders'
+    | '/sync'
+    | '/yield'
+    | '/api/public/fabric-levels'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/designs'
+    | '/materials'
+    | '/orders'
+    | '/sync'
+    | '/yield'
+    | '/api/public/fabric-levels'
+  id:
+    | '__root__'
+    | '/'
+    | '/designs'
+    | '/materials'
+    | '/orders'
+    | '/sync'
+    | '/yield'
+    | '/api/public/fabric-levels'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DesignsRoute: typeof DesignsRoute
+  MaterialsRoute: typeof MaterialsRoute
+  OrdersRoute: typeof OrdersRoute
+  SyncRoute: typeof SyncRoute
+  YieldRoute: typeof YieldRoute
+  ApiPublicFabricLevelsRoute: typeof ApiPublicFabricLevelsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +130,59 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/designs': {
+      id: '/designs'
+      path: '/designs'
+      fullPath: '/designs'
+      preLoaderRoute: typeof DesignsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/materials': {
+      id: '/materials'
+      path: '/materials'
+      fullPath: '/materials'
+      preLoaderRoute: typeof MaterialsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/orders': {
+      id: '/orders'
+      path: '/orders'
+      fullPath: '/orders'
+      preLoaderRoute: typeof OrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sync': {
+      id: '/sync'
+      path: '/sync'
+      fullPath: '/sync'
+      preLoaderRoute: typeof SyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/yield': {
+      id: '/yield'
+      path: '/yield'
+      fullPath: '/yield'
+      preLoaderRoute: typeof YieldRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/fabric-levels': {
+      id: '/api/public/fabric-levels'
+      path: '/api/public/fabric-levels'
+      fullPath: '/api/public/fabric-levels'
+      preLoaderRoute: typeof ApiPublicFabricLevelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DesignsRoute: DesignsRoute,
+  MaterialsRoute: MaterialsRoute,
+  OrdersRoute: OrdersRoute,
+  SyncRoute: SyncRoute,
+  YieldRoute: YieldRoute,
+  ApiPublicFabricLevelsRoute: ApiPublicFabricLevelsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
