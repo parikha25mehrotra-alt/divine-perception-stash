@@ -397,10 +397,12 @@ export function planDeductions(
     push(byCategoryName("sticker_brief", size), 1, `Size sticker ${size}`);
   }
 
-  // Shared finishing items
-  push(materials.find((m) => m.category === "fabric_label")?.id ?? null, 1, "Fabric label");
-  push(materials.find((m) => m.category === "packaging_bag")?.id ?? null, 1, "Packaging bag");
-  push(materials.find((m) => m.category === "courier_bag")?.id ?? null, 1, "Courier bag");
+  // Shared finishing items — driven by your cost settings
+  const nameOf = (id: number | null) => materials.find((m) => m.id === id)?.name ?? "Item";
+  if (cost.includeThread) push(cost.threadMaterialId, cost.threadPerPiece, `Thread (${nameOf(cost.threadMaterialId)})`);
+  if (cost.includeLabel) push(cost.labelMaterialId, cost.labelPerPiece, nameOf(cost.labelMaterialId));
+  if (cost.includeGoldBag) push(cost.goldBagMaterialId, cost.goldBagPerPiece, nameOf(cost.goldBagMaterialId));
+  if (cost.includeOuter) push(cost.outerMaterialId, cost.outerPerOrder, nameOf(cost.outerMaterialId));
   return out;
 }
 
