@@ -363,6 +363,7 @@ export function planDeductions(
   quantity: number,
   design: DesignRow,
   materials: MaterialRow[],
+  cost: CostSettings = DEFAULT_COST_SETTINGS,
 ): Deduction[] {
   const out: Deduction[] = [];
   const push = (id: number | null | undefined, amount: number, label: string) => {
