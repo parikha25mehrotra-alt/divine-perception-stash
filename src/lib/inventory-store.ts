@@ -64,7 +64,7 @@ const db = supabase as unknown as {
 
 /* ── Shelves (categories grouped for navigation) ─────────────────────────── */
 
-export type ShelfId = "fabric" | "elastics" | "hardware" | "threads" | "stickers" | "packaging";
+export type ShelfId = "fabric" | "elastics" | "hardware" | "threads" | "stickers" | "packaging" | "other";
 
 export const SHELVES: {
   id: ShelfId;
@@ -109,6 +109,13 @@ export const SHELVES: {
     blurb: "Bags, boxes and fabric labels",
     categories: ["box", "courier_bag", "packaging_bag", "fabric_label"],
   },
+  {
+    id: "other",
+    label: "Other",
+    emoji: "🧩",
+    blurb: "Anything else you've added",
+    categories: [],
+  },
 ];
 
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -132,8 +139,23 @@ export const CATEGORY_LABELS: Record<string, string> = {
   fabric_label: "Fabric label",
 };
 
+export function categoryLabel(category: string) {
+  return (
+    CATEGORY_LABELS[category] ??
+    category.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase())
+  );
+}
+
 export function shelfOf(category: string): ShelfId {
-  return SHELVES.find((s) => s.categories.includes(category))?.id ?? "packaging";
+  const known = SHELVES.find((s) => s.categories.includes(category))?.id;
+  if (known) return known;
+  if (/fabric|cloth|lace|mesh/i.test(category)) return "fabric";
+  if (/elastic|strap|ribbon/i.test(category)) return "elastics";
+  if (/thread/i.test(category)) return "threads";
+  if (/sticker|label|tag/i.test(category)) return "stickers";
+  if (/ring|slider|hook|eye|clasp|hardware/i.test(category)) return "hardware";
+  if (/bag|box|pack|courier/i.test(category)) return "packaging";
+  return "other";
 }
 
 export const UNIT_LABEL: Record<string, string> = { cm: "cm", cm2: "cm²", count: "pcs" };
@@ -197,6 +219,93 @@ export function useSyncLog() {
   });
 }
 
+/* ── Cost settings ───────────────────────────────────────────────────────── */
+
+export type CostSettings = {
+  includeHardware: boolean;
+  includeThread: boolean;
+  threadPerPiece: number;
+  threadMaterialId: number | null;
+  includeGoldBag: boolean;
+  goldBagPerPiece: number;
+  goldBagMaterialId: number | null;
+  includeOuter: boolean;
+  outerPerOrder: number;
+  outerMaterialId: number | null;
+  includeLabel: boolean;
+  labelPerPiece: number;
+  labelMaterialId: number | null;
+  safetyBuffer: number;
+};
+
+export const DEFAULT_COST_SETTINGS: CostSettings = {
+  includeHardware: true,
+  includeThread: true,
+  threadPerPiece: 0.5,
+  threadMaterialId: 25,
+  includeGoldBag: true,
+  goldBagPerPiece: 1,
+  goldBagMaterialId: 38,
+  includeOuter: true,
+  outerPerOrder: 1,
+  outerMaterialId: 39,
+  includeLabel: true,
+  labelPerPiece: 1,
+  labelMaterialId: 37,
+  safetyBuffer: 5,
+};
+
+export function useCostSettings() {
+  return useQuery({
+    queryKey: ["app_settings", "cost"],
+    queryFn: async (): Promise<CostSettings> => {
+      const { data, error } = await db.from("app_settings").select("value").eq("key", "cost").maybeSingle();
+      if (error) throw error;
+      return { ...DEFAULT_COST_SETTINGS, ...(data?.value ?? {}) };
+    },
+  });
+}
+
+export function useSaveCostSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (value: CostSettings) => {
+      const { error } = await db.from("app_settings").upsert({ key: "cost", value });
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["app_settings", "cost"] }),
+  });
+}
+
+/** Extra per-piece costs (thread, packaging, labels) driven by your settings. */
+export function extraCostLines(cost: CostSettings, materials: MaterialRow[]) {
+  const unit = (id: number | null) =>
+    id ? Number(materials.find((m) => m.id === id)?.cost_per_unit ?? 0) : 0;
+  const name = (id: number | null) => materials.find((m) => m.id === id)?.name ?? "—";
+  const lines: { label: string; amount: number }[] = [];
+  if (cost.includeThread)
+    lines.push({
+      label: `Thread ${cost.threadPerPiece} × ${name(cost.threadMaterialId)}`,
+      amount: cost.threadPerPiece * unit(cost.threadMaterialId),
+    });
+  if (cost.includeGoldBag)
+    lines.push({
+      label: `${name(cost.goldBagMaterialId)} × ${cost.goldBagPerPiece}`,
+      amount: cost.goldBagPerPiece * unit(cost.goldBagMaterialId),
+    });
+  if (cost.includeOuter)
+    lines.push({
+      label: `${name(cost.outerMaterialId)} × ${cost.outerPerOrder}`,
+      amount: cost.outerPerOrder * unit(cost.outerMaterialId),
+    });
+  if (cost.includeLabel)
+    lines.push({
+      label: `${name(cost.labelMaterialId)} × ${cost.labelPerPiece}`,
+      amount: cost.labelPerPiece * unit(cost.labelMaterialId),
+    });
+  return lines;
+}
+
 /* ── Mutations ───────────────────────────────────────────────────────────── */
 
 export function useUpdateMaterial() {
@@ -204,6 +313,28 @@ export function useUpdateMaterial() {
   return useMutation({
     mutationFn: async ({ id, patch }: { id: number; patch: Partial<MaterialRow> }) => {
       const { error } = await db.from("materials").update(patch).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["materials"] }),
+  });
+}
+
+export function useCreateMaterial() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (row: Omit<MaterialRow, "id">) => {
+      const { error } = await db.from("materials").insert(row);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["materials"] }),
+  });
+}
+
+export function useDeleteMaterial() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const { error } = await db.from("materials").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["materials"] }),
@@ -221,6 +352,29 @@ export function useUpdateDesign() {
   });
 }
 
+export function useCreateDesign() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (row: Partial<DesignRow> & { name: string }) => {
+      const { error } = await db.from("designs").insert(row);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["designs"] }),
+  });
+}
+
+export function useDeleteDesign() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const { error } = await db.from("designs").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["designs"] }),
+  });
+}
+
+
 /* ── Order deductions (same recipe as the original tool) ─────────────────── */
 
 export type Deduction = { materialId: number; amount: number; label: string };
@@ -231,6 +385,7 @@ export function planDeductions(
   quantity: number,
   design: DesignRow,
   materials: MaterialRow[],
+  cost: CostSettings = DEFAULT_COST_SETTINGS,
 ): Deduction[] {
   const out: Deduction[] = [];
   const push = (id: number | null | undefined, amount: number, label: string) => {
@@ -264,10 +419,12 @@ export function planDeductions(
     push(byCategoryName("sticker_brief", size), 1, `Size sticker ${size}`);
   }
 
-  // Shared finishing items
-  push(materials.find((m) => m.category === "fabric_label")?.id ?? null, 1, "Fabric label");
-  push(materials.find((m) => m.category === "packaging_bag")?.id ?? null, 1, "Packaging bag");
-  push(materials.find((m) => m.category === "courier_bag")?.id ?? null, 1, "Courier bag");
+  // Shared finishing items — driven by your cost settings
+  const nameOf = (id: number | null) => materials.find((m) => m.id === id)?.name ?? "Item";
+  if (cost.includeThread) push(cost.threadMaterialId, cost.threadPerPiece, `Thread (${nameOf(cost.threadMaterialId)})`);
+  if (cost.includeLabel) push(cost.labelMaterialId, cost.labelPerPiece, nameOf(cost.labelMaterialId));
+  if (cost.includeGoldBag) push(cost.goldBagMaterialId, cost.goldBagPerPiece, nameOf(cost.goldBagMaterialId));
+  if (cost.includeOuter) push(cost.outerMaterialId, cost.outerPerOrder, nameOf(cost.outerMaterialId));
   return out;
 }
 
@@ -332,32 +489,10 @@ export function money(n: number) {
   return "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 }
 
-export function toCsv(materials: MaterialRow[]) {
-  const head = [
-    "id",
-    "name",
-    "category",
-    "unit",
-    "quantity",
-    "low_stock_threshold",
-    "supplier_name",
-    "supplier_phone",
-    "cost_per_unit",
-  ];
-  const lines = materials.map((m) =>
-    [
-      m.id,
-      m.name,
-      m.category,
-      m.unit,
-      m.quantity,
-      m.low_stock_threshold,
-      m.supplier_name,
-      m.supplier_phone,
-      m.cost_per_unit,
-    ]
-      .map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`)
-      .join(","),
-  );
-  return [head.join(","), ...lines].join("\n");
+/** Sets = 1 bra + 1 brief cut from the same main fabric. */
+export function setYield(cm2: number) {
+  const small = (BRA_MAIN_MAP["30A"] ?? 540) + (BRIEF_MAP["8"]?.main ?? 420);
+  const large = (BRA_MAIN_MAP["48H"] ?? 1700) + (BRIEF_MAP["24"]?.main ?? 880);
+  return { maxSets: Math.floor(cm2 / small), minSets: Math.floor(cm2 / large) };
 }
+
