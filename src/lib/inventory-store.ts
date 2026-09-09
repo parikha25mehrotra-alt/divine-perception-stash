@@ -197,6 +197,93 @@ export function useSyncLog() {
   });
 }
 
+/* ── Cost settings ───────────────────────────────────────────────────────── */
+
+export type CostSettings = {
+  includeHardware: boolean;
+  includeThread: boolean;
+  threadPerPiece: number;
+  threadMaterialId: number | null;
+  includeGoldBag: boolean;
+  goldBagPerPiece: number;
+  goldBagMaterialId: number | null;
+  includeOuter: boolean;
+  outerPerOrder: number;
+  outerMaterialId: number | null;
+  includeLabel: boolean;
+  labelPerPiece: number;
+  labelMaterialId: number | null;
+  safetyBuffer: number;
+};
+
+export const DEFAULT_COST_SETTINGS: CostSettings = {
+  includeHardware: true,
+  includeThread: true,
+  threadPerPiece: 0.5,
+  threadMaterialId: 25,
+  includeGoldBag: true,
+  goldBagPerPiece: 1,
+  goldBagMaterialId: 38,
+  includeOuter: true,
+  outerPerOrder: 1,
+  outerMaterialId: 39,
+  includeLabel: true,
+  labelPerPiece: 1,
+  labelMaterialId: 37,
+  safetyBuffer: 5,
+};
+
+export function useCostSettings() {
+  return useQuery({
+    queryKey: ["app_settings", "cost"],
+    queryFn: async (): Promise<CostSettings> => {
+      const { data, error } = await db.from("app_settings").select("value").eq("key", "cost").maybeSingle();
+      if (error) throw error;
+      return { ...DEFAULT_COST_SETTINGS, ...(data?.value ?? {}) };
+    },
+  });
+}
+
+export function useSaveCostSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (value: CostSettings) => {
+      const { error } = await db.from("app_settings").upsert({ key: "cost", value });
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["app_settings", "cost"] }),
+  });
+}
+
+/** Extra per-piece costs (thread, packaging, labels) driven by your settings. */
+export function extraCostLines(cost: CostSettings, materials: MaterialRow[]) {
+  const unit = (id: number | null) =>
+    id ? Number(materials.find((m) => m.id === id)?.cost_per_unit ?? 0) : 0;
+  const name = (id: number | null) => materials.find((m) => m.id === id)?.name ?? "—";
+  const lines: { label: string; amount: number }[] = [];
+  if (cost.includeThread)
+    lines.push({
+      label: `Thread ${cost.threadPerPiece} × ${name(cost.threadMaterialId)}`,
+      amount: cost.threadPerPiece * unit(cost.threadMaterialId),
+    });
+  if (cost.includeGoldBag)
+    lines.push({
+      label: `${name(cost.goldBagMaterialId)} × ${cost.goldBagPerPiece}`,
+      amount: cost.goldBagPerPiece * unit(cost.goldBagMaterialId),
+    });
+  if (cost.includeOuter)
+    lines.push({
+      label: `${name(cost.outerMaterialId)} × ${cost.outerPerOrder}`,
+      amount: cost.outerPerOrder * unit(cost.outerMaterialId),
+    });
+  if (cost.includeLabel)
+    lines.push({
+      label: `${name(cost.labelMaterialId)} × ${cost.labelPerPiece}`,
+      amount: cost.labelPerPiece * unit(cost.labelMaterialId),
+    });
+  return lines;
+}
+
 /* ── Mutations ───────────────────────────────────────────────────────────── */
 
 export function useUpdateMaterial() {
@@ -204,6 +291,28 @@ export function useUpdateMaterial() {
   return useMutation({
     mutationFn: async ({ id, patch }: { id: number; patch: Partial<MaterialRow> }) => {
       const { error } = await db.from("materials").update(patch).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["materials"] }),
+  });
+}
+
+export function useCreateMaterial() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (row: Omit<MaterialRow, "id">) => {
+      const { error } = await db.from("materials").insert(row);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["materials"] }),
+  });
+}
+
+export function useDeleteMaterial() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const { error } = await db.from("materials").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["materials"] }),
@@ -220,6 +329,29 @@ export function useUpdateDesign() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["designs"] }),
   });
 }
+
+export function useCreateDesign() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (row: Partial<DesignRow> & { name: string }) => {
+      const { error } = await db.from("designs").insert(row);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["designs"] }),
+  });
+}
+
+export function useDeleteDesign() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const { error } = await db.from("designs").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["designs"] }),
+  });
+}
+
 
 /* ── Order deductions (same recipe as the original tool) ─────────────────── */
 
