@@ -467,32 +467,10 @@ export function money(n: number) {
   return "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 }
 
-export function toCsv(materials: MaterialRow[]) {
-  const head = [
-    "id",
-    "name",
-    "category",
-    "unit",
-    "quantity",
-    "low_stock_threshold",
-    "supplier_name",
-    "supplier_phone",
-    "cost_per_unit",
-  ];
-  const lines = materials.map((m) =>
-    [
-      m.id,
-      m.name,
-      m.category,
-      m.unit,
-      m.quantity,
-      m.low_stock_threshold,
-      m.supplier_name,
-      m.supplier_phone,
-      m.cost_per_unit,
-    ]
-      .map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`)
-      .join(","),
-  );
-  return [head.join(","), ...lines].join("\n");
+/** Sets = 1 bra + 1 brief cut from the same main fabric. */
+export function setYield(cm2: number) {
+  const small = (BRA_MAIN_MAP["30A"] ?? 540) + (BRIEF_MAP["8"]?.main ?? 420);
+  const large = (BRA_MAIN_MAP["48H"] ?? 1700) + (BRIEF_MAP["24"]?.main ?? 880);
+  return { maxSets: Math.floor(cm2 / small), minSets: Math.floor(cm2 / large) };
 }
+
