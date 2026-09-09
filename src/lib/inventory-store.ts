@@ -64,7 +64,7 @@ const db = supabase as unknown as {
 
 /* ── Shelves (categories grouped for navigation) ─────────────────────────── */
 
-export type ShelfId = "fabric" | "elastics" | "hardware" | "threads" | "stickers" | "packaging";
+export type ShelfId = "fabric" | "elastics" | "hardware" | "threads" | "stickers" | "packaging" | "other";
 
 export const SHELVES: {
   id: ShelfId;
