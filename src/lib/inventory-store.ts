@@ -109,6 +109,13 @@ export const SHELVES: {
     blurb: "Bags, boxes and fabric labels",
     categories: ["box", "courier_bag", "packaging_bag", "fabric_label"],
   },
+  {
+    id: "other",
+    label: "Other",
+    emoji: "🧩",
+    blurb: "Anything else you've added",
+    categories: [],
+  },
 ];
 
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -132,8 +139,23 @@ export const CATEGORY_LABELS: Record<string, string> = {
   fabric_label: "Fabric label",
 };
 
+export function categoryLabel(category: string) {
+  return (
+    CATEGORY_LABELS[category] ??
+    category.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase())
+  );
+}
+
 export function shelfOf(category: string): ShelfId {
-  return SHELVES.find((s) => s.categories.includes(category))?.id ?? "packaging";
+  const known = SHELVES.find((s) => s.categories.includes(category))?.id;
+  if (known) return known;
+  if (/fabric|cloth|lace|mesh/i.test(category)) return "fabric";
+  if (/elastic|strap|ribbon/i.test(category)) return "elastics";
+  if (/thread/i.test(category)) return "threads";
+  if (/sticker|label|tag/i.test(category)) return "stickers";
+  if (/ring|slider|hook|eye|clasp|hardware/i.test(category)) return "hardware";
+  if (/bag|box|pack|courier/i.test(category)) return "packaging";
+  return "other";
 }
 
 export const UNIT_LABEL: Record<string, string> = { cm: "cm", cm2: "cm²", count: "pcs" };
