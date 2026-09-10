@@ -35,6 +35,42 @@ export type Database = {
         }
         Relationships: []
       }
+      channels: {
+        Row: {
+          active: boolean
+          api_mode: string
+          created_at: string
+          display_cap: number
+          id: string
+          kind: string
+          name: string
+          notes: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          api_mode?: string
+          created_at?: string
+          display_cap?: number
+          id: string
+          kind?: string
+          name: string
+          notes?: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          api_mode?: string
+          created_at?: string
+          display_cap?: number
+          id?: string
+          kind?: string
+          name?: string
+          notes?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       designs: {
         Row: {
           active: boolean
@@ -79,6 +115,63 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      listings: {
+        Row: {
+          active: boolean
+          channel_id: string
+          created_at: string
+          design_id: number | null
+          design_name: string
+          id: string
+          listed_qty: number
+          product_type: string
+          size: string
+          sku: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          channel_id: string
+          created_at?: string
+          design_id?: number | null
+          design_name?: string
+          id?: string
+          listed_qty?: number
+          product_type: string
+          size: string
+          sku?: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          channel_id?: string
+          created_at?: string
+          design_id?: number | null
+          design_name?: string
+          id?: string
+          listed_qty?: number
+          product_type?: string
+          size?: string
+          sku?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listings_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listings_design_id_fkey"
+            columns: ["design_id"]
+            isOneToOne: false
+            referencedRelation: "designs"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       materials: {
         Row: {
@@ -160,6 +253,62 @@ export type Database = {
           size?: string
         }
         Relationships: []
+      }
+      stock_tasks: {
+        Row: {
+          channel_id: string
+          created_at: string
+          design_name: string
+          done_at: string | null
+          from_qty: number
+          id: string
+          listing_id: string | null
+          product_type: string
+          reason: string
+          size: string
+          sku: string
+          status: string
+          to_qty: number
+        }
+        Insert: {
+          channel_id: string
+          created_at?: string
+          design_name?: string
+          done_at?: string | null
+          from_qty?: number
+          id?: string
+          listing_id?: string | null
+          product_type?: string
+          reason?: string
+          size?: string
+          sku?: string
+          status?: string
+          to_qty?: number
+        }
+        Update: {
+          channel_id?: string
+          created_at?: string
+          design_name?: string
+          done_at?: string | null
+          from_qty?: number
+          id?: string
+          listing_id?: string | null
+          product_type?: string
+          reason?: string
+          size?: string
+          sku?: string
+          status?: string
+          to_qty?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_tasks_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       sync_log: {
         Row: {
