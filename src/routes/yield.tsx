@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell, Panel, Stat } from "@/components/AppShell";
-import { setYield, useDesigns, useMaterials } from "@/lib/inventory-store";
+import { useDesigns, useMaterials } from "@/lib/inventory-store";
 import {
   BRA_MAIN_MAP,
   BRA_SIZES,
@@ -43,7 +43,6 @@ function YieldPage() {
   const y = getDesignYield(cm2);
   const tier = getFabricTier(cm2, buffer);
   const risk = getSizesAtRisk(cm2, buffer);
-  const sets = setYield(cm2);
 
   return (
     <AppShell>
@@ -82,7 +81,7 @@ function YieldPage() {
         </div>
       </Panel>
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Fabric left" value={`${cm2.toLocaleString()} cm²`} sub={fabric?.name ?? "—"} tone="secondary" />
         <Stat label="Bras possible" value={`${y.minBra}–${y.maxBra}`} sub="largest → smallest size" tone="primary" />
         <Stat
@@ -92,28 +91,12 @@ function YieldPage() {
           tone="accent"
         />
         <Stat
-          label="Sets possible"
-          value={`${sets.minSets}–${sets.maxSets}`}
-          sub="1 bra + 1 brief together"
-          tone="secondary"
-        />
-        <Stat
           label="Status"
           value={tier.tier === "critical" ? "Critical" : tier.tier === "brief_low" ? "Briefs low" : "Healthy"}
           sub={`bra buffer needs ${Math.round(tier.braSafetyPool).toLocaleString()} cm²`}
           tone={tier.tier === "critical" ? "destructive" : tier.tier === "brief_low" ? "accent" : "secondary"}
         />
       </div>
-
-      <Panel className="mb-6" title="What is the safety buffer?" emoji="🛟">
-        <p className="text-sm text-muted-foreground">
-          It's how many pieces of a size you always want to keep possible before this fabric counts as running
-          out. At {buffer} pieces, the fabric is flagged as soon as it can no longer make {buffer} of the biggest
-          bra, and any size that can't reach {buffer} pieces is highlighted below — so you get warned while there
-          is still time to reorder, not after a customer has already bought the last one.
-        </p>
-      </Panel>
-
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="Bras by size" emoji="👙">
