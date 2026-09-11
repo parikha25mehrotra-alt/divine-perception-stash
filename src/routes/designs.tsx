@@ -131,7 +131,7 @@ function DesignsPage() {
                 </label>
               </div>
 
-              <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs font-bold">
+              <div className="mt-3 grid grid-cols-4 gap-2 text-center text-xs font-bold">
                 <div className="rounded-xl border-3 border-foreground bg-background py-2">
                   <span className="block text-lg">{cm2.toLocaleString()}</span>cm² main fabric
                 </div>
@@ -147,14 +147,30 @@ function DesignsPage() {
                   </span>
                   briefs
                 </div>
+                <div className="rounded-xl border-3 border-foreground bg-background py-2">
+                  <span className="block text-lg">
+                    {setYield(cm2).minSets}–{setYield(cm2).maxSets}
+                  </span>
+                  sets
+                </div>
               </div>
 
-              <button
-                onClick={() => setOpenId(open ? null : d.id)}
-                className="mt-3 rounded-full border-3 border-foreground bg-secondary px-3 py-1 text-sm font-bold transition-transform hover:-translate-y-0.5"
-              >
-                {open ? "Hide details" : "Recipe & costs"}
-              </button>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  onClick={() => setOpenId(open ? null : d.id)}
+                  className="rounded-full border-3 border-foreground bg-secondary px-3 py-1 text-sm font-bold transition-transform hover:-translate-y-0.5"
+                >
+                  {open ? "Hide details" : "Recipe & costs"}
+                </button>
+                <button
+                  onClick={() => {
+                    if (confirm(`Delete design "${d.name}"? This cannot be undone.`)) deleteDesign.mutate(d.id);
+                  }}
+                  className="rounded-full border-3 border-foreground bg-destructive px-3 py-1 text-sm font-bold text-destructive-foreground transition-transform hover:-translate-y-0.5"
+                >
+                  Delete
+                </button>
+              </div>
 
               {open ? <DesignDetail design={d} materials={materials} fabricCm2={cm2} /> : null}
             </div>
