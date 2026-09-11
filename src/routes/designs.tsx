@@ -83,6 +83,7 @@ function DesignsPage() {
   const { data: designs = [] } = useDesigns();
   const { data: materials = [] } = useMaterials();
   const updateDesign = useUpdateDesign();
+  const deleteDesign = useDeleteDesign();
   const [openId, setOpenId] = useState<number | null>(null);
 
   return (
@@ -91,6 +92,11 @@ function DesignsPage() {
       <p className="mb-6 text-sm text-muted-foreground">
         Tap a design to see its recipe, cost per piece and the sizes at risk.
       </p>
+
+      <CostSettingsPanel materials={materials} />
+      <NewDesignForm materials={materials} />
+
+
 
       <div className="grid gap-4 md:grid-cols-2">
         {designs.map((d, i) => {
