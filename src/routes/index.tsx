@@ -203,6 +203,7 @@ function Dashboard() {
               const cm2 = Number(fabric?.quantity ?? 0);
               const tier = getFabricTier(cm2, 5).tier;
               const y = getDesignYield(cm2);
+              const s = setYield(cm2);
               const colour =
                 tier === "critical" ? "bg-destructive" : tier === "brief_low" ? "bg-accent" : "bg-secondary";
               return (
@@ -214,7 +215,7 @@ function Dashboard() {
                   <span className="w-36 font-semibold">{d.name}</span>
                   <span className="text-xs text-muted-foreground">{cm2.toLocaleString()} cm²</span>
                   <span className="ml-auto text-xs">
-                    {y.minBra}–{y.maxBra} bras · {y.minBrief}–{y.maxBrief} briefs
+                    {y.minBra}–{y.maxBra} bras · {y.minBrief}–{y.maxBrief} briefs · {s.minSets}–{s.maxSets} sets
                   </span>
                 </div>
               );
