@@ -4,14 +4,17 @@ import heroShop from "@/assets/hero-shop.jpg";
 import {
   SHELVES,
   UNIT_LABEL,
+  categoryLabel,
   isLow,
   money,
+  setYield,
   shelfOf,
   stockValue,
   useDesigns,
   useMaterials,
   useOrders,
 } from "@/lib/inventory-store";
+import { useStockTasks } from "@/lib/channel-stock";
 import { getDesignYield, getFabricTier } from "@/lib/inventory-data";
 
 export const Route = createFileRoute("/")({
@@ -39,6 +42,9 @@ function Dashboard() {
   const { data: materials = [], isLoading } = useMaterials();
   const { data: designs = [] } = useDesigns();
   const { data: orders = [] } = useOrders();
+  const { data: tasks = [] } = useStockTasks();
+  const pendingTasks = tasks.filter((t) => t.status === "pending");
+
 
   const lowItems = materials.filter(isLow);
   const value = stockValue(materials);
@@ -137,7 +143,10 @@ function Dashboard() {
                   key={m.id}
                   className="flex items-center justify-between gap-2 rounded-xl border-3 border-foreground bg-destructive/10 px-3 py-2 text-sm"
                 >
-                  <span className="font-semibold">{m.name}</span>
+                  <span>
+                    <span className="font-semibold">{m.name}</span>
+                    <span className="block text-xs text-muted-foreground">{categoryLabel(m.category)}</span>
+                  </span>
                   <span className="whitespace-nowrap text-xs">
                     {Number(m.quantity).toLocaleString()} {UNIT_LABEL[m.unit] ?? m.unit}
                   </span>
@@ -150,6 +159,43 @@ function Dashboard() {
           )}
         </Panel>
 
+        <Panel title="Marketplace to-dos" emoji="🛒" className="lg:col-span-3">
+          {pendingTasks.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Nothing to change by hand right now.{" "}
+              <Link to="/channels" className="font-semibold underline">
+                Open marketplaces
+              </Link>
+            </p>
+          ) : (
+            <>
+              <ul className="space-y-2 text-sm">
+                {pendingTasks.slice(0, 6).map((t) => (
+                  <li
+                    key={t.id}
+                    className="flex flex-wrap items-center gap-2 rounded-xl border-3 border-foreground bg-accent/20 px-3 py-2"
+                  >
+                    <span className="font-semibold">{t.sku || `${t.design_name} ${t.size}`}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {t.design_name} · {t.product_type} {t.size} · {t.reason}
+                    </span>
+                    <span className="ml-auto whitespace-nowrap font-display">
+                      {t.from_qty} → {t.to_qty}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <Link
+                to="/channels"
+                className="mt-3 inline-block rounded-full border-3 border-foreground bg-primary px-3 py-1 text-sm font-bold text-primary-foreground shadow-pop-sm"
+              >
+                {pendingTasks.length} update{pendingTasks.length === 1 ? "" : "s"} to make →
+              </Link>
+            </>
+          )}
+        </Panel>
+
+
         <Panel title="Main fabric health" emoji="🌈" className="lg:col-span-2">
           <div className="space-y-2">
             {designs.map((d) => {
@@ -157,6 +203,7 @@ function Dashboard() {
               const cm2 = Number(fabric?.quantity ?? 0);
               const tier = getFabricTier(cm2, 5).tier;
               const y = getDesignYield(cm2);
+              const s = setYield(cm2);
               const colour =
                 tier === "critical" ? "bg-destructive" : tier === "brief_low" ? "bg-accent" : "bg-secondary";
               return (
@@ -168,7 +215,7 @@ function Dashboard() {
                   <span className="w-36 font-semibold">{d.name}</span>
                   <span className="text-xs text-muted-foreground">{cm2.toLocaleString()} cm²</span>
                   <span className="ml-auto text-xs">
-                    {y.minBra}–{y.maxBra} bras · {y.minBrief}–{y.maxBrief} briefs
+                    {y.minBra}–{y.maxBra} bras · {y.minBrief}–{y.maxBrief} briefs · {s.minSets}–{s.maxSets} sets
                   </span>
                 </div>
               );
