@@ -137,7 +137,10 @@ function Dashboard() {
                   key={m.id}
                   className="flex items-center justify-between gap-2 rounded-xl border-3 border-foreground bg-destructive/10 px-3 py-2 text-sm"
                 >
-                  <span className="font-semibold">{m.name}</span>
+                  <span>
+                    <span className="font-semibold">{m.name}</span>
+                    <span className="block text-xs text-muted-foreground">{categoryLabel(m.category)}</span>
+                  </span>
                   <span className="whitespace-nowrap text-xs">
                     {Number(m.quantity).toLocaleString()} {UNIT_LABEL[m.unit] ?? m.unit}
                   </span>
@@ -149,6 +152,43 @@ function Dashboard() {
             </ul>
           )}
         </Panel>
+
+        <Panel title="Marketplace to-dos" emoji="🛒" className="lg:col-span-3">
+          {pendingTasks.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Nothing to change by hand right now.{" "}
+              <Link to="/channels" className="font-semibold underline">
+                Open marketplaces
+              </Link>
+            </p>
+          ) : (
+            <>
+              <ul className="space-y-2 text-sm">
+                {pendingTasks.slice(0, 6).map((t) => (
+                  <li
+                    key={t.id}
+                    className="flex flex-wrap items-center gap-2 rounded-xl border-3 border-foreground bg-accent/20 px-3 py-2"
+                  >
+                    <span className="font-semibold">{t.sku || `${t.design_name} ${t.size}`}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {t.design_name} · {t.product_type} {t.size} · {t.reason}
+                    </span>
+                    <span className="ml-auto whitespace-nowrap font-display">
+                      {t.from_qty} → {t.to_qty}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <Link
+                to="/channels"
+                className="mt-3 inline-block rounded-full border-3 border-foreground bg-primary px-3 py-1 text-sm font-bold text-primary-foreground shadow-pop-sm"
+              >
+                {pendingTasks.length} update{pendingTasks.length === 1 ? "" : "s"} to make →
+              </Link>
+            </>
+          )}
+        </Panel>
+
 
         <Panel title="Main fabric health" emoji="🌈" className="lg:col-span-2">
           <div className="space-y-2">
