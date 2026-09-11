@@ -4,14 +4,17 @@ import heroShop from "@/assets/hero-shop.jpg";
 import {
   SHELVES,
   UNIT_LABEL,
+  categoryLabel,
   isLow,
   money,
+  setYield,
   shelfOf,
   stockValue,
   useDesigns,
   useMaterials,
   useOrders,
 } from "@/lib/inventory-store";
+import { useStockTasks } from "@/lib/channel-stock";
 import { getDesignYield, getFabricTier } from "@/lib/inventory-data";
 
 export const Route = createFileRoute("/")({
@@ -39,6 +42,9 @@ function Dashboard() {
   const { data: materials = [], isLoading } = useMaterials();
   const { data: designs = [] } = useDesigns();
   const { data: orders = [] } = useOrders();
+  const { data: tasks = [] } = useStockTasks();
+  const pendingTasks = tasks.filter((t) => t.status === "pending");
+
 
   const lowItems = materials.filter(isLow);
   const value = stockValue(materials);
