@@ -2,11 +2,19 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell, Panel } from "@/components/AppShell";
 import {
+  DEFAULT_COST_SETTINGS,
   UNIT_LABEL,
+  extraCostLines,
   money,
+  setYield,
+  useCostSettings,
+  useCreateDesign,
+  useDeleteDesign,
   useDesigns,
   useMaterials,
+  useSaveCostSettings,
   useUpdateDesign,
+  type CostSettings,
   type DesignRow,
   type MaterialRow,
 } from "@/lib/inventory-store";
