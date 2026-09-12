@@ -389,3 +389,95 @@ function Rows({ rows, total }: { rows: [string, number][]; total: number }) {
     </ul>
   );
 }
+
+function DesignForm({
+  design,
+  materials,
+  busy,
+  onSave,
+  onCancel,
+}: {
+  design?: DesignRow;
+  materials: MaterialRow[];
+  busy: boolean;
+  onSave: (patch: Partial<DesignRow> & { name: string }) => void;
+  onCancel: () => void;
+}) {
+  const [name, setName] = useState(design?.name ?? "");
+  const [notes, setNotes] = useState(design?.notes ?? "");
+  const [parts, setParts] = useState<Record<PartKey, number | null>>({
+    main_fabric_id: design?.main_fabric_id ?? null,
+    inner_fabric_id: design?.inner_fabric_id ?? null,
+    closure_fabric_id: design?.closure_fabric_id ?? null,
+    band_fabric_id: design?.band_fabric_id ?? null,
+    foldover_elastic_id: design?.foldover_elastic_id ?? null,
+    band_elastic_id: design?.band_elastic_id ?? null,
+  });
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!name.trim()) return;
+        onSave({ name: name.trim(), notes, ...parts });
+      }}
+      className="space-y-3 rounded-3xl border-4 border-foreground bg-card p-5 shadow-pop"
+    >
+      <h3 className="font-display text-2xl">{design ? "Edit design" : "New design"}</h3>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="text-sm font-semibold">
+          Name
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            className="mt-1 w-full rounded-xl border-3 border-foreground bg-background px-3 py-2 font-normal"
+          />
+        </label>
+        <label className="text-sm font-semibold">
+          Notes
+          <input
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            className="mt-1 w-full rounded-xl border-3 border-foreground bg-background px-3 py-2 font-normal"
+          />
+        </label>
+        {PART_FIELDS.map((f) => (
+          <label key={f.key} className="text-sm font-semibold">
+            {f.label}
+            <select
+              value={parts[f.key] ?? ""}
+              onChange={(e) =>
+                setParts((p) => ({ ...p, [f.key]: e.target.value ? Number(e.target.value) : null }))
+              }
+              className="mt-1 w-full rounded-xl border-3 border-foreground bg-background px-3 py-2 font-normal"
+            >
+              <option value="">— none yet —</option>
+              {materials.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+      </div>
+      <div className="flex gap-2 pt-1">
+        <button
+          type="submit"
+          disabled={busy}
+          className="rounded-full border-4 border-foreground bg-primary px-4 py-2 font-display text-lg text-primary-foreground shadow-pop transition-transform hover:-translate-y-0.5 disabled:opacity-50"
+        >
+          {busy ? "Saving…" : "Save design"}
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="rounded-full border-3 border-foreground bg-card px-4 py-2 text-sm font-semibold"
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
