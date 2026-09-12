@@ -60,6 +60,7 @@ function YieldPage() {
   const y = getDesignYield(cm2);
   const tier = getFabricTier(cm2, buffer);
   const risk = getSizesAtRisk(cm2, buffer);
+  const sets = setYield(cm2);
 
   return (
     <AppShell>
