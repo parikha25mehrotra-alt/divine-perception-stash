@@ -1,9 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { AppShell, Panel } from "@/components/AppShell";
+import { toast } from "sonner";
+import { AppShell } from "@/components/AppShell";
 import {
+  DEFAULT_COST_SETTINGS,
   UNIT_LABEL,
+  extraCostLines,
   money,
+  setYield,
+  useCostSettings,
+  useCreateDesign,
+  useDeleteDesign,
   useDesigns,
   useMaterials,
   useUpdateDesign,
@@ -71,18 +78,65 @@ export function toLegacyMaterials(materials: MaterialRow[]): Material[] {
   );
 }
 
+const PART_FIELDS = [
+  { key: "main_fabric_id", label: "Main fabric" },
+  { key: "inner_fabric_id", label: "Inner fabric" },
+  { key: "closure_fabric_id", label: "Closure fabric" },
+  { key: "band_fabric_id", label: "Band fabric" },
+  { key: "foldover_elastic_id", label: "Foldover elastic" },
+  { key: "band_elastic_id", label: "Band elastic" },
+] as const;
+
+type PartKey = (typeof PART_FIELDS)[number]["key"];
+
 function DesignsPage() {
   const { data: designs = [] } = useDesigns();
   const { data: materials = [] } = useMaterials();
   const updateDesign = useUpdateDesign();
+  const createDesign = useCreateDesign();
+  const deleteDesign = useDeleteDesign();
   const [openId, setOpenId] = useState<number | null>(null);
+  const [editId, setEditId] = useState<number | null>(null);
+  const [adding, setAdding] = useState(false);
 
   return (
     <AppShell>
-      <h1 className="mb-1 font-display text-4xl">Designs</h1>
-      <p className="mb-6 text-sm text-muted-foreground">
-        Tap a design to see its recipe, cost per piece and the sizes at risk.
-      </p>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="mb-1 font-display text-4xl">Designs</h1>
+          <p className="text-sm text-muted-foreground">
+            Tap a design to see its recipe, cost per piece and the sizes at risk.
+          </p>
+        </div>
+        <button
+          onClick={() => setAdding((a) => !a)}
+          className="rounded-full border-4 border-foreground bg-primary px-4 py-2 font-display text-lg text-primary-foreground shadow-pop transition-transform hover:-translate-y-0.5"
+        >
+          {adding ? "Cancel" : "+ New design"}
+        </button>
+      </div>
+
+      {adding ? (
+        <div className="mb-6">
+          <DesignForm
+            materials={materials}
+            busy={createDesign.isPending}
+            onCancel={() => setAdding(false)}
+            onSave={(patch) =>
+              createDesign.mutate(
+                { name: patch.name ?? "New design", ...patch },
+                {
+                  onSuccess: () => {
+                    toast.success("Design added");
+                    setAdding(false);
+                  },
+                  onError: (e) => toast.error((e as Error).message),
+                },
+              )
+            }
+          />
+        </div>
+      ) : null}
 
       <div className="grid gap-4 md:grid-cols-2">
         {designs.map((d, i) => {
@@ -90,7 +144,9 @@ function DesignsPage() {
           const cm2 = Number(main?.quantity ?? 0);
           const y = getDesignYield(cm2);
           const tier = getFabricTier(cm2, 5).tier;
+          const sets = setYield(cm2);
           const open = openId === d.id;
+          const editing = editId === d.id;
           return (
             <div
               key={d.id}
@@ -117,9 +173,9 @@ function DesignsPage() {
                 </label>
               </div>
 
-              <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs font-bold">
+              <div className="mt-3 grid grid-cols-4 gap-2 text-center text-xs font-bold">
                 <div className="rounded-xl border-3 border-foreground bg-background py-2">
-                  <span className="block text-lg">{cm2.toLocaleString()}</span>cm² main fabric
+                  <span className="block text-lg">{cm2.toLocaleString()}</span>cm²
                 </div>
                 <div className="rounded-xl border-3 border-foreground bg-background py-2">
                   <span className="block text-lg">
@@ -133,14 +189,63 @@ function DesignsPage() {
                   </span>
                   briefs
                 </div>
+                <div className="rounded-xl border-3 border-foreground bg-background py-2">
+                  <span className="block text-lg">
+                    {sets.minSets}–{sets.maxSets}
+                  </span>
+                  sets
+                </div>
               </div>
 
-              <button
-                onClick={() => setOpenId(open ? null : d.id)}
-                className="mt-3 rounded-full border-3 border-foreground bg-secondary px-3 py-1 text-sm font-bold transition-transform hover:-translate-y-0.5"
-              >
-                {open ? "Hide details" : "Recipe & costs"}
-              </button>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  onClick={() => setOpenId(open ? null : d.id)}
+                  className="rounded-full border-3 border-foreground bg-secondary px-3 py-1 text-sm font-bold transition-transform hover:-translate-y-0.5"
+                >
+                  {open ? "Hide details" : "Recipe & costs"}
+                </button>
+                <button
+                  onClick={() => setEditId(editing ? null : d.id)}
+                  className="rounded-full border-3 border-foreground bg-accent px-3 py-1 text-sm font-bold transition-transform hover:-translate-y-0.5"
+                >
+                  {editing ? "Cancel edit" : "Edit"}
+                </button>
+                <button
+                  onClick={() => {
+                    if (!confirm(`Delete "${d.name}"? This can't be undone.`)) return;
+                    deleteDesign.mutate(d.id, {
+                      onSuccess: () => toast.success("Design deleted"),
+                      onError: (e) => toast.error((e as Error).message),
+                    });
+                  }}
+                  className="rounded-full border-3 border-foreground bg-destructive px-3 py-1 text-sm font-bold text-destructive-foreground transition-transform hover:-translate-y-0.5"
+                >
+                  Delete
+                </button>
+              </div>
+
+              {editing ? (
+                <div className="mt-4">
+                  <DesignForm
+                    design={d}
+                    materials={materials}
+                    busy={updateDesign.isPending}
+                    onCancel={() => setEditId(null)}
+                    onSave={(patch) =>
+                      updateDesign.mutate(
+                        { id: d.id, patch },
+                        {
+                          onSuccess: () => {
+                            toast.success("Design saved");
+                            setEditId(null);
+                          },
+                          onError: (e) => toast.error((e as Error).message),
+                        },
+                      )
+                    }
+                  />
+                </div>
+              ) : null}
 
               {open ? <DesignDetail design={d} materials={materials} fabricCm2={cm2} /> : null}
             </div>
@@ -162,6 +267,9 @@ function DesignDetail({
 }) {
   const [braSize, setBraSize] = useState("34C");
   const [briefSize, setBriefSize] = useState("12");
+  const { data: cost = DEFAULT_COST_SETTINGS } = useCostSettings();
+  const extras = extraCostLines(cost, materials);
+  const extrasTotal = extras.reduce((s, l) => s + l.amount, 0);
   const legacy = toLegacy(design);
   const legacyMats = toLegacyMaterials(materials);
   const bra = calcBraCostBreakdown(braSize, legacy, legacyMats);
@@ -215,9 +323,10 @@ function DesignDetail({
               [`Band ${bra.bandCm2} cm²`, bra.bandCost],
               [`Foldover ${bra.foldoverCm} cm`, bra.foldoverCost],
               [`Band elastic ${bra.bandElasticCm} cm`, bra.bandElasticCost],
-              ["Hardware", bra.hardwareCost],
+              ...(cost.includeHardware ? ([["Hardware", bra.hardwareCost]] as [string, number][]) : []),
+              ...extras.map((l) => [l.label, l.amount] as [string, number]),
             ]}
-            total={bra.total}
+            total={(cost.includeHardware ? bra.total : bra.total - bra.hardwareCost) + extrasTotal}
           />
         </div>
         <div>
@@ -237,9 +346,14 @@ function DesignDetail({
               [`Inner ${brief.innerCm2} cm²`, brief.innerCost],
               [`Band ${brief.bandCm2} cm²`, brief.bandCost],
               [`Foldover ${brief.foldoverCm} cm`, brief.foldoverCost],
+              ...extras.map((l) => [l.label, l.amount] as [string, number]),
             ]}
-            total={brief.total}
+            total={brief.total + extrasTotal}
           />
+          <p className="mt-2 text-[11px] text-muted-foreground">
+            Thread, bags and labels come from your{" "}
+            <span className="font-semibold">Settings</span> page.
+          </p>
         </div>
       </div>
 
@@ -273,5 +387,97 @@ function Rows({ rows, total }: { rows: [string, number][]; total: number }) {
         <span>{money(total)}</span>
       </li>
     </ul>
+  );
+}
+
+function DesignForm({
+  design,
+  materials,
+  busy,
+  onSave,
+  onCancel,
+}: {
+  design?: DesignRow;
+  materials: MaterialRow[];
+  busy: boolean;
+  onSave: (patch: Partial<DesignRow> & { name: string }) => void;
+  onCancel: () => void;
+}) {
+  const [name, setName] = useState(design?.name ?? "");
+  const [notes, setNotes] = useState(design?.notes ?? "");
+  const [parts, setParts] = useState<Record<PartKey, number | null>>({
+    main_fabric_id: design?.main_fabric_id ?? null,
+    inner_fabric_id: design?.inner_fabric_id ?? null,
+    closure_fabric_id: design?.closure_fabric_id ?? null,
+    band_fabric_id: design?.band_fabric_id ?? null,
+    foldover_elastic_id: design?.foldover_elastic_id ?? null,
+    band_elastic_id: design?.band_elastic_id ?? null,
+  });
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!name.trim()) return;
+        onSave({ name: name.trim(), notes, ...parts });
+      }}
+      className="space-y-3 rounded-3xl border-4 border-foreground bg-card p-5 shadow-pop"
+    >
+      <h3 className="font-display text-2xl">{design ? "Edit design" : "New design"}</h3>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="text-sm font-semibold">
+          Name
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            className="mt-1 w-full rounded-xl border-3 border-foreground bg-background px-3 py-2 font-normal"
+          />
+        </label>
+        <label className="text-sm font-semibold">
+          Notes
+          <input
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            className="mt-1 w-full rounded-xl border-3 border-foreground bg-background px-3 py-2 font-normal"
+          />
+        </label>
+        {PART_FIELDS.map((f) => (
+          <label key={f.key} className="text-sm font-semibold">
+            {f.label}
+            <select
+              value={parts[f.key] ?? ""}
+              onChange={(e) =>
+                setParts((p) => ({ ...p, [f.key]: e.target.value ? Number(e.target.value) : null }))
+              }
+              className="mt-1 w-full rounded-xl border-3 border-foreground bg-background px-3 py-2 font-normal"
+            >
+              <option value="">— none yet —</option>
+              {materials.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+      </div>
+      <div className="flex gap-2 pt-1">
+        <button
+          type="submit"
+          disabled={busy}
+          className="rounded-full border-4 border-foreground bg-primary px-4 py-2 font-display text-lg text-primary-foreground shadow-pop transition-transform hover:-translate-y-0.5 disabled:opacity-50"
+        >
+          {busy ? "Saving…" : "Save design"}
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="rounded-full border-3 border-foreground bg-card px-4 py-2 text-sm font-semibold"
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
   );
 }
