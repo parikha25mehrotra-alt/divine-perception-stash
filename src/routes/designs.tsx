@@ -71,18 +71,65 @@ export function toLegacyMaterials(materials: MaterialRow[]): Material[] {
   );
 }
 
+const PART_FIELDS = [
+  { key: "main_fabric_id", label: "Main fabric" },
+  { key: "inner_fabric_id", label: "Inner fabric" },
+  { key: "closure_fabric_id", label: "Closure fabric" },
+  { key: "band_fabric_id", label: "Band fabric" },
+  { key: "foldover_elastic_id", label: "Foldover elastic" },
+  { key: "band_elastic_id", label: "Band elastic" },
+] as const;
+
+type PartKey = (typeof PART_FIELDS)[number]["key"];
+
 function DesignsPage() {
   const { data: designs = [] } = useDesigns();
   const { data: materials = [] } = useMaterials();
   const updateDesign = useUpdateDesign();
+  const createDesign = useCreateDesign();
+  const deleteDesign = useDeleteDesign();
   const [openId, setOpenId] = useState<number | null>(null);
+  const [editId, setEditId] = useState<number | null>(null);
+  const [adding, setAdding] = useState(false);
 
   return (
     <AppShell>
-      <h1 className="mb-1 font-display text-4xl">Designs</h1>
-      <p className="mb-6 text-sm text-muted-foreground">
-        Tap a design to see its recipe, cost per piece and the sizes at risk.
-      </p>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="mb-1 font-display text-4xl">Designs</h1>
+          <p className="text-sm text-muted-foreground">
+            Tap a design to see its recipe, cost per piece and the sizes at risk.
+          </p>
+        </div>
+        <button
+          onClick={() => setAdding((a) => !a)}
+          className="rounded-full border-4 border-foreground bg-primary px-4 py-2 font-display text-lg text-primary-foreground shadow-pop transition-transform hover:-translate-y-0.5"
+        >
+          {adding ? "Cancel" : "+ New design"}
+        </button>
+      </div>
+
+      {adding ? (
+        <div className="mb-6">
+          <DesignForm
+            materials={materials}
+            busy={createDesign.isPending}
+            onCancel={() => setAdding(false)}
+            onSave={(patch) =>
+              createDesign.mutate(
+                { name: patch.name ?? "New design", ...patch },
+                {
+                  onSuccess: () => {
+                    toast.success("Design added");
+                    setAdding(false);
+                  },
+                  onError: (e) => toast.error((e as Error).message),
+                },
+              )
+            }
+          />
+        </div>
+      ) : null}
 
       <div className="grid gap-4 md:grid-cols-2">
         {designs.map((d, i) => {
