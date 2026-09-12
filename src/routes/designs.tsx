@@ -323,9 +323,10 @@ function DesignDetail({
               [`Band ${bra.bandCm2} cm²`, bra.bandCost],
               [`Foldover ${bra.foldoverCm} cm`, bra.foldoverCost],
               [`Band elastic ${bra.bandElasticCm} cm`, bra.bandElasticCost],
-              ["Hardware", bra.hardwareCost],
+              ...(cost.includeHardware ? ([["Hardware", bra.hardwareCost]] as [string, number][]) : []),
+              ...extras.map((l) => [l.label, l.amount] as [string, number]),
             ]}
-            total={bra.total}
+            total={(cost.includeHardware ? bra.total : bra.total - bra.hardwareCost) + extrasTotal}
           />
         </div>
         <div>
@@ -345,9 +346,14 @@ function DesignDetail({
               [`Inner ${brief.innerCm2} cm²`, brief.innerCost],
               [`Band ${brief.bandCm2} cm²`, brief.bandCost],
               [`Foldover ${brief.foldoverCm} cm`, brief.foldoverCost],
+              ...extras.map((l) => [l.label, l.amount] as [string, number]),
             ]}
-            total={brief.total}
+            total={brief.total + extrasTotal}
           />
+          <p className="mt-2 text-[11px] text-muted-foreground">
+            Thread, bags and labels come from your{" "}
+            <span className="font-semibold">Settings</span> page.
+          </p>
         </div>
       </div>
 
