@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 
 export type FabricLevel = { design: string; main_fabric_cm2: number };
 
-export const WEBHOOK_URL = "https://design-driven-sync.lovable.app/api/public/webhooks/fabric-levels";
+export const WEBHOOK_URL = "https://rose-inventory-garden.lovable.app/api/public/webhooks/fabric-levels";
 
 export const pushFabricLevels = createServerFn({ method: "POST" })
   .inputValidator((input: { levels: FabricLevel[] }) => {
