@@ -4,6 +4,7 @@ import heroShop from "@/assets/hero-shop.jpg";
 import {
   SHELVES,
   UNIT_LABEL,
+  categoryLabel,
   isLow,
   money,
   shelfOf,
@@ -137,7 +138,10 @@ function Dashboard() {
                   key={m.id}
                   className="flex items-center justify-between gap-2 rounded-xl border-3 border-foreground bg-destructive/10 px-3 py-2 text-sm"
                 >
-                  <span className="font-semibold">{m.name}</span>
+                  <span className="min-w-0">
+                    <span className="block font-semibold leading-tight">{m.name}</span>
+                    <span className="block text-xs text-muted-foreground">{categoryLabel(m.category)}</span>
+                  </span>
                   <span className="whitespace-nowrap text-xs">
                     {Number(m.quantity).toLocaleString()} {UNIT_LABEL[m.unit] ?? m.unit}
                   </span>
