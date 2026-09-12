@@ -35,6 +35,7 @@ const NAV = [
   { to: "/orders", label: "Orders", emoji: "📮" },
   { to: "/yield", label: "Yield", emoji: "📐" },
   { to: "/sync", label: "Sync", emoji: "🔮" },
+  { to: "/settings", label: "Settings", emoji: "⚙️" },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
