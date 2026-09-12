@@ -137,7 +137,9 @@ function DesignsPage() {
           const cm2 = Number(main?.quantity ?? 0);
           const y = getDesignYield(cm2);
           const tier = getFabricTier(cm2, 5).tier;
+          const sets = setYield(cm2);
           const open = openId === d.id;
+          const editing = editId === d.id;
           return (
             <div
               key={d.id}
@@ -164,9 +166,9 @@ function DesignsPage() {
                 </label>
               </div>
 
-              <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs font-bold">
+              <div className="mt-3 grid grid-cols-4 gap-2 text-center text-xs font-bold">
                 <div className="rounded-xl border-3 border-foreground bg-background py-2">
-                  <span className="block text-lg">{cm2.toLocaleString()}</span>cm² main fabric
+                  <span className="block text-lg">{cm2.toLocaleString()}</span>cm²
                 </div>
                 <div className="rounded-xl border-3 border-foreground bg-background py-2">
                   <span className="block text-lg">
@@ -180,14 +182,63 @@ function DesignsPage() {
                   </span>
                   briefs
                 </div>
+                <div className="rounded-xl border-3 border-foreground bg-background py-2">
+                  <span className="block text-lg">
+                    {sets.minSets}–{sets.maxSets}
+                  </span>
+                  sets
+                </div>
               </div>
 
-              <button
-                onClick={() => setOpenId(open ? null : d.id)}
-                className="mt-3 rounded-full border-3 border-foreground bg-secondary px-3 py-1 text-sm font-bold transition-transform hover:-translate-y-0.5"
-              >
-                {open ? "Hide details" : "Recipe & costs"}
-              </button>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  onClick={() => setOpenId(open ? null : d.id)}
+                  className="rounded-full border-3 border-foreground bg-secondary px-3 py-1 text-sm font-bold transition-transform hover:-translate-y-0.5"
+                >
+                  {open ? "Hide details" : "Recipe & costs"}
+                </button>
+                <button
+                  onClick={() => setEditId(editing ? null : d.id)}
+                  className="rounded-full border-3 border-foreground bg-accent px-3 py-1 text-sm font-bold transition-transform hover:-translate-y-0.5"
+                >
+                  {editing ? "Cancel edit" : "Edit"}
+                </button>
+                <button
+                  onClick={() => {
+                    if (!confirm(`Delete "${d.name}"? This can't be undone.`)) return;
+                    deleteDesign.mutate(d.id, {
+                      onSuccess: () => toast.success("Design deleted"),
+                      onError: (e) => toast.error((e as Error).message),
+                    });
+                  }}
+                  className="rounded-full border-3 border-foreground bg-destructive px-3 py-1 text-sm font-bold text-destructive-foreground transition-transform hover:-translate-y-0.5"
+                >
+                  Delete
+                </button>
+              </div>
+
+              {editing ? (
+                <div className="mt-4">
+                  <DesignForm
+                    design={d}
+                    materials={materials}
+                    busy={updateDesign.isPending}
+                    onCancel={() => setEditId(null)}
+                    onSave={(patch) =>
+                      updateDesign.mutate(
+                        { id: d.id, patch },
+                        {
+                          onSuccess: () => {
+                            toast.success("Design saved");
+                            setEditId(null);
+                          },
+                          onError: (e) => toast.error((e as Error).message),
+                        },
+                      )
+                    }
+                  />
+                </div>
+              ) : null}
 
               {open ? <DesignDetail design={d} materials={materials} fabricCm2={cm2} /> : null}
             </div>
