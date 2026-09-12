@@ -95,6 +95,10 @@ function YieldPage() {
               onChange={(e) => setBuffer(Number(e.target.value))}
               className="w-full"
             />
+            <span className="block text-xs font-normal text-muted-foreground">
+              How many pieces of each size you always want to be able to make. Sizes that can't reach this
+              number are highlighted below.
+            </span>
           </label>
         </div>
       </Panel>
