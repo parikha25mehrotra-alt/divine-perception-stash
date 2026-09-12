@@ -267,6 +267,9 @@ function DesignDetail({
 }) {
   const [braSize, setBraSize] = useState("34C");
   const [briefSize, setBriefSize] = useState("12");
+  const { data: cost = DEFAULT_COST_SETTINGS } = useCostSettings();
+  const extras = extraCostLines(cost, materials);
+  const extrasTotal = extras.reduce((s, l) => s + l.amount, 0);
   const legacy = toLegacy(design);
   const legacyMats = toLegacyMaterials(materials);
   const bra = calcBraCostBreakdown(braSize, legacy, legacyMats);
