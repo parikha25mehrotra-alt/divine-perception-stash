@@ -81,7 +81,7 @@ function YieldPage() {
         </div>
       </Panel>
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Stat label="Fabric left" value={`${cm2.toLocaleString()} cm²`} sub={fabric?.name ?? "—"} tone="secondary" />
         <Stat label="Bras possible" value={`${y.minBra}–${y.maxBra}`} sub="largest → smallest size" tone="primary" />
         <Stat
@@ -91,12 +91,41 @@ function YieldPage() {
           tone="accent"
         />
         <Stat
+          label="Sets possible"
+          value={`${sets.minSets}–${sets.maxSets}`}
+          sub="1 bra + 1 brief together"
+          tone="primary"
+        />
+        <Stat
           label="Status"
           value={tier.tier === "critical" ? "Critical" : tier.tier === "brief_low" ? "Briefs low" : "Healthy"}
           sub={`bra buffer needs ${Math.round(tier.braSafetyPool).toLocaleString()} cm²`}
           tone={tier.tier === "critical" ? "destructive" : tier.tier === "brief_low" ? "accent" : "secondary"}
         />
       </div>
+
+      <Panel title="Sets by size" emoji="💝" className="mb-6">
+        <p className="mb-3 text-xs text-muted-foreground">
+          A set is one bra and one matching brief cut from the same main fabric.
+        </p>
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          {BRA_SIZES.map((s) => {
+            const per = (BRA_MAIN_MAP[s] ?? 0) + (BRIEF_MAP[briefFor(s)]?.main ?? 0);
+            const n = per ? Math.floor(cm2 / per) : 0;
+            return (
+              <div
+                key={s}
+                className={`rounded-xl border-3 border-foreground p-2 text-center text-xs font-bold ${
+                  n < buffer ? "bg-destructive/15" : "bg-background"
+                }`}
+              >
+                <span className="block font-display text-base">{s}</span>
+                {n} sets
+              </div>
+            );
+          })}
+        </div>
+      </Panel>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="Bras by size" emoji="👙">
