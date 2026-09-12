@@ -1,7 +1,24 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell, Panel, Stat } from "@/components/AppShell";
-import { useDesigns, useMaterials } from "@/lib/inventory-store";
+import { setYield, useDesigns, useMaterials } from "@/lib/inventory-store";
+
+/** Brief size normally sold with each bra band size. */
+const BAND_TO_BRIEF: Record<string, string> = {
+  "30": "8",
+  "32": "10",
+  "34": "12",
+  "36": "14",
+  "38": "16",
+  "40": "18",
+  "42": "20",
+  "44": "22",
+  "46": "24",
+  "48": "24",
+};
+function briefFor(braSize: string) {
+  return BAND_TO_BRIEF[braSize.match(/\d+/)?.[0] ?? "34"] ?? "12";
+}
 import {
   BRA_MAIN_MAP,
   BRA_SIZES,
