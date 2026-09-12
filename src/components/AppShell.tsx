@@ -73,6 +73,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </nav>
+          <SessionBadge />
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
