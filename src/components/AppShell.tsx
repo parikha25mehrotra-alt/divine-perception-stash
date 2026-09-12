@@ -1,5 +1,32 @@
 import { Link } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+
+import { AuthGate, useSession } from "@/components/AuthGate";
+import { supabase } from "@/integrations/supabase/client";
+import { TEAM_EMAIL, TEAM_LABEL } from "@/lib/team-auth.functions";
+
+function SessionBadge() {
+  const { email } = useSession();
+  const qc = useQueryClient();
+  if (!email) return null;
+  const who = email.toLowerCase() === TEAM_EMAIL ? TEAM_LABEL : email;
+  return (
+    <div className="ml-auto flex items-center gap-2">
+      <span className="hidden text-xs font-semibold text-muted-foreground sm:inline">{who}</span>
+      <button
+        onClick={async () => {
+          await qc.cancelQueries();
+          qc.clear();
+          await supabase.auth.signOut();
+        }}
+        className="rounded-full border-3 border-foreground bg-card px-3 py-1 text-xs font-semibold transition-transform hover:-translate-y-0.5"
+      >
+        Sign out
+      </button>
+    </div>
+  );
+}
 
 const NAV = [
   { to: "/", label: "Dashboard", emoji: "✨" },
@@ -11,6 +38,14 @@ const NAV = [
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <AuthGate>
+      <AppShellInner>{children}</AppShellInner>
+    </AuthGate>
+  );
+}
+
+function AppShellInner({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="pointer-events-none fixed inset-0 -z-10 opacity-70 [background:radial-gradient(circle_at_15%_10%,var(--color-accent)_0%,transparent_45%),radial-gradient(circle_at_85%_0%,var(--color-secondary)_0%,transparent_40%),radial-gradient(circle_at_50%_100%,var(--color-primary)_0%,transparent_45%)]" />
