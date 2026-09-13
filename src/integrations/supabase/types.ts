@@ -76,6 +76,8 @@ export type Database = {
           active: boolean
           band_elastic_id: number | null
           band_fabric_id: number | null
+          bra_pattern_id: number | null
+          brief_pattern_id: number | null
           closure_fabric_id: number | null
           created_at: string
           foldover_elastic_id: number | null
@@ -90,6 +92,8 @@ export type Database = {
           active?: boolean
           band_elastic_id?: number | null
           band_fabric_id?: number | null
+          bra_pattern_id?: number | null
+          brief_pattern_id?: number | null
           closure_fabric_id?: number | null
           created_at?: string
           foldover_elastic_id?: number | null
@@ -104,6 +108,8 @@ export type Database = {
           active?: boolean
           band_elastic_id?: number | null
           band_fabric_id?: number | null
+          bra_pattern_id?: number | null
+          brief_pattern_id?: number | null
           closure_fabric_id?: number | null
           created_at?: string
           foldover_elastic_id?: number | null
@@ -114,7 +120,22 @@ export type Database = {
           notes?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "designs_bra_pattern_id_fkey"
+            columns: ["bra_pattern_id"]
+            isOneToOne: false
+            referencedRelation: "patterns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "designs_brief_pattern_id_fkey"
+            columns: ["brief_pattern_id"]
+            isOneToOne: false
+            referencedRelation: "patterns"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       listings: {
         Row: {
@@ -179,6 +200,7 @@ export type Database = {
           cost_per_unit: number
           created_at: string
           id: number
+          is_undyed: boolean
           low_stock_threshold: number
           name: string
           quantity: number
@@ -192,6 +214,7 @@ export type Database = {
           cost_per_unit?: number
           created_at?: string
           id?: number
+          is_undyed?: boolean
           low_stock_threshold?: number
           name: string
           quantity?: number
@@ -205,6 +228,7 @@ export type Database = {
           cost_per_unit?: number
           created_at?: string
           id?: number
+          is_undyed?: boolean
           low_stock_threshold?: number
           name?: string
           quantity?: number
@@ -251,6 +275,45 @@ export type Database = {
           product_type?: string
           quantity?: number
           size?: string
+        }
+        Relationships: []
+      }
+      patterns: {
+        Row: {
+          active: boolean
+          area_chart: Json
+          created_at: string
+          hardware: Json
+          id: number
+          name: string
+          notes: string
+          product_type: string
+          source_url: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          area_chart?: Json
+          created_at?: string
+          hardware?: Json
+          id?: number
+          name: string
+          notes?: string
+          product_type?: string
+          source_url?: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          area_chart?: Json
+          created_at?: string
+          hardware?: Json
+          id?: number
+          name?: string
+          notes?: string
+          product_type?: string
+          source_url?: string
+          updated_at?: string
         }
         Relationships: []
       }
