@@ -124,7 +124,7 @@ function DesignsPage() {
             onCancel={() => setAdding(false)}
             onSave={(patch) =>
               createDesign.mutate(
-                { name: patch.name ?? "New design", ...patch },
+                { ...patch, name: patch.name || "New design" },
                 {
                   onSuccess: () => {
                     toast.success("Design added");
