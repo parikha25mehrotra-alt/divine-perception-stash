@@ -20,6 +20,7 @@ export type MaterialRow = {
   supplier_name: string;
   supplier_phone: string;
   cost_per_unit: number;
+  is_undyed: boolean;
 };
 
 export type DesignRow = {
@@ -32,6 +33,27 @@ export type DesignRow = {
   band_fabric_id: number | null;
   foldover_elastic_id: number | null;
   band_elastic_id: number | null;
+  bra_pattern_id: number | null;
+  brief_pattern_id: number | null;
+  active: boolean;
+};
+
+export type PatternChartRow = {
+  main?: number;
+  inner?: number;
+  band?: number;
+  foldover?: number;
+  band_elastic?: number;
+};
+
+export type PatternRow = {
+  id: number;
+  name: string;
+  product_type: "bra" | "brief";
+  source_url: string;
+  notes: string;
+  area_chart: Record<string, PatternChartRow>;
+  hardware: Record<string, number>;
   active: boolean;
 };
 
