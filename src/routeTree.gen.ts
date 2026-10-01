@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DesignsRouteImport } from './routes/designs'
 import { Route as MaterialsRouteImport } from './routes/materials'
 import { Route as OrdersRouteImport } from './routes/orders'
+import { Route as PatternsRouteImport } from './routes/patterns'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SyncRouteImport } from './routes/sync'
 import { Route as YieldRouteImport } from './routes/yield'
@@ -36,6 +37,11 @@ const MaterialsRoute = MaterialsRouteImport.update({
 const OrdersRoute = OrdersRouteImport.update({
   id: '/orders',
   path: '/orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PatternsRoute = PatternsRouteImport.update({
+  id: '/patterns',
+  path: '/patterns',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -64,6 +70,7 @@ export interface FileRoutesByFullPath {
   '/designs': typeof DesignsRoute
   '/materials': typeof MaterialsRoute
   '/orders': typeof OrdersRoute
+  '/patterns': typeof PatternsRoute
   '/settings': typeof SettingsRoute
   '/sync': typeof SyncRoute
   '/yield': typeof YieldRoute
@@ -74,6 +81,7 @@ export interface FileRoutesByTo {
   '/designs': typeof DesignsRoute
   '/materials': typeof MaterialsRoute
   '/orders': typeof OrdersRoute
+  '/patterns': typeof PatternsRoute
   '/settings': typeof SettingsRoute
   '/sync': typeof SyncRoute
   '/yield': typeof YieldRoute
@@ -85,6 +93,7 @@ export interface FileRoutesById {
   '/designs': typeof DesignsRoute
   '/materials': typeof MaterialsRoute
   '/orders': typeof OrdersRoute
+  '/patterns': typeof PatternsRoute
   '/settings': typeof SettingsRoute
   '/sync': typeof SyncRoute
   '/yield': typeof YieldRoute
@@ -97,6 +106,7 @@ export interface FileRouteTypes {
     | '/designs'
     | '/materials'
     | '/orders'
+    | '/patterns'
     | '/settings'
     | '/sync'
     | '/yield'
@@ -107,6 +117,7 @@ export interface FileRouteTypes {
     | '/designs'
     | '/materials'
     | '/orders'
+    | '/patterns'
     | '/settings'
     | '/sync'
     | '/yield'
@@ -117,6 +128,7 @@ export interface FileRouteTypes {
     | '/designs'
     | '/materials'
     | '/orders'
+    | '/patterns'
     | '/settings'
     | '/sync'
     | '/yield'
@@ -128,6 +140,7 @@ export interface RootRouteChildren {
   DesignsRoute: typeof DesignsRoute
   MaterialsRoute: typeof MaterialsRoute
   OrdersRoute: typeof OrdersRoute
+  PatternsRoute: typeof PatternsRoute
   SettingsRoute: typeof SettingsRoute
   SyncRoute: typeof SyncRoute
   YieldRoute: typeof YieldRoute
@@ -162,6 +175,13 @@ declare module '@tanstack/react-router' {
       path: '/orders'
       fullPath: '/orders'
       preLoaderRoute: typeof OrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patterns': {
+      id: '/patterns'
+      path: '/patterns'
+      fullPath: '/patterns'
+      preLoaderRoute: typeof PatternsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -200,6 +220,7 @@ const rootRouteChildren: RootRouteChildren = {
   DesignsRoute: DesignsRoute,
   MaterialsRoute: MaterialsRoute,
   OrdersRoute: OrdersRoute,
+  PatternsRoute: PatternsRoute,
   SettingsRoute: SettingsRoute,
   SyncRoute: SyncRoute,
   YieldRoute: YieldRoute,

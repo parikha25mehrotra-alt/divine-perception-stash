@@ -20,6 +20,7 @@ export type MaterialRow = {
   supplier_name: string;
   supplier_phone: string;
   cost_per_unit: number;
+  is_undyed: boolean;
 };
 
 export type DesignRow = {
@@ -32,6 +33,27 @@ export type DesignRow = {
   band_fabric_id: number | null;
   foldover_elastic_id: number | null;
   band_elastic_id: number | null;
+  bra_pattern_id: number | null;
+  brief_pattern_id: number | null;
+  active: boolean;
+};
+
+export type PatternChartRow = {
+  main?: number;
+  inner?: number;
+  band?: number;
+  foldover?: number;
+  band_elastic?: number;
+};
+
+export type PatternRow = {
+  id: number;
+  name: string;
+  product_type: "bra" | "brief";
+  source_url: string;
+  notes: string;
+  area_chart: Record<string, PatternChartRow>;
+  hardware: Record<string, number>;
   active: boolean;
 };
 
@@ -216,6 +238,78 @@ export function useSyncLog() {
       if (error) throw error;
       return data ?? [];
     },
+  });
+}
+
+/* ── Patterns (bra / brief style library with area charts) ───────────────── */
+
+export function usePatterns() {
+  return useQuery({
+    queryKey: ["patterns"],
+    queryFn: async (): Promise<PatternRow[]> => {
+      const { data, error } = await db.from("patterns").select("*").order("id");
+      if (error) throw error;
+      return (data ?? []) as PatternRow[];
+    },
+  });
+}
+
+export function useCreatePattern() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (row: Omit<PatternRow, "id">) => {
+      const { error } = await db.from("patterns").insert(row);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["patterns"] }),
+  });
+}
+
+export function useUpdatePattern() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, patch }: { id: number; patch: Partial<PatternRow> }) => {
+      const { error } = await db.from("patterns").update(patch).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["patterns"] }),
+  });
+}
+
+export function useDeletePattern() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const { error } = await db.from("patterns").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["patterns"] }),
+  });
+}
+
+/* ── Fabric charts site link (stored in app_settings) ────────────────────── */
+
+export type ChartsSite = { url: string; label: string };
+
+export function useChartsSite() {
+  return useQuery({
+    queryKey: ["app_settings", "charts_site"],
+    queryFn: async (): Promise<ChartsSite> => {
+      const { data, error } = await db.from("app_settings").select("value").eq("key", "charts_site").maybeSingle();
+      if (error) throw error;
+      return { url: "", label: "Fabric charts", ...(data?.value ?? {}) };
+    },
+  });
+}
+
+export function useSaveChartsSite() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (value: ChartsSite) => {
+      const { error } = await db.from("app_settings").upsert({ key: "charts_site", value });
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["app_settings", "charts_site"] }),
   });
 }
 
@@ -494,5 +588,48 @@ export function setYield(cm2: number) {
   const small = (BRA_MAIN_MAP["30A"] ?? 540) + (BRIEF_MAP["8"]?.main ?? 420);
   const large = (BRA_MAIN_MAP["48H"] ?? 1700) + (BRIEF_MAP["24"]?.main ?? 880);
   return { maxSets: Math.floor(cm2 / small), minSets: Math.floor(cm2 / large) };
+}
+
+/** Ids of every material referenced by any design. */
+export function usedMaterialIds(designs: DesignRow[]): Set<number> {
+  const ids = new Set<number>();
+  for (const d of designs) {
+    for (const id of [
+      d.main_fabric_id,
+      d.inner_fabric_id,
+      d.closure_fabric_id,
+      d.band_fabric_id,
+      d.foldover_elastic_id,
+      d.band_elastic_id,
+    ]) {
+      if (id) ids.add(id);
+    }
+  }
+  return ids;
+}
+
+/** Move quantity from an undyed fabric into a dyed (target) material. */
+export function useDyeMaterial() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { fromId: number; toId: number; amount: number; materials: MaterialRow[] }) => {
+      const from = input.materials.find((m) => m.id === input.fromId);
+      const to = input.materials.find((m) => m.id === input.toId);
+      if (!from || !to) throw new Error("Material not found");
+      if (input.amount <= 0) throw new Error("Amount must be more than zero");
+      if (Number(from.quantity) < input.amount) throw new Error("Not enough undyed fabric in stock");
+      const { error: e1 } = await db
+        .from("materials")
+        .update({ quantity: Number(from.quantity) - input.amount })
+        .eq("id", input.fromId);
+      if (e1) throw e1;
+      const { error: e2 } = await db
+        .from("materials")
+        .update({ quantity: Number(to.quantity) + input.amount })
+        .eq("id", input.toId);
+      if (e2) throw e2;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["materials"] }),
+  });
 }
 
