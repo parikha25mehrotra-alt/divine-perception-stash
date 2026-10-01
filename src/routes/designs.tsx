@@ -13,6 +13,7 @@ import {
   useDeleteDesign,
   useDesigns,
   useMaterials,
+  usePatterns,
   useUpdateDesign,
   type DesignRow,
   type MaterialRow,

@@ -420,6 +420,7 @@ function AddMaterialForm({
               cost_per_unit: Number(cost) || 0,
               supplier_name: supplier,
               supplier_phone: phone,
+              is_undyed: undyed,
             })
           }
           className="rounded-full border-4 border-foreground bg-primary px-4 py-2 font-bold text-primary-foreground shadow-pop-sm disabled:opacity-40"
