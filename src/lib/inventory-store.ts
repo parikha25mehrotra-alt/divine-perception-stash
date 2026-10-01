@@ -590,3 +590,46 @@ export function setYield(cm2: number) {
   return { maxSets: Math.floor(cm2 / small), minSets: Math.floor(cm2 / large) };
 }
 
+/** Ids of every material referenced by any design. */
+export function usedMaterialIds(designs: DesignRow[]): Set<number> {
+  const ids = new Set<number>();
+  for (const d of designs) {
+    for (const id of [
+      d.main_fabric_id,
+      d.inner_fabric_id,
+      d.closure_fabric_id,
+      d.band_fabric_id,
+      d.foldover_elastic_id,
+      d.band_elastic_id,
+    ]) {
+      if (id) ids.add(id);
+    }
+  }
+  return ids;
+}
+
+/** Move quantity from an undyed fabric into a dyed (target) material. */
+export function useDyeMaterial() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { fromId: number; toId: number; amount: number; materials: MaterialRow[] }) => {
+      const from = input.materials.find((m) => m.id === input.fromId);
+      const to = input.materials.find((m) => m.id === input.toId);
+      if (!from || !to) throw new Error("Material not found");
+      if (input.amount <= 0) throw new Error("Amount must be more than zero");
+      if (Number(from.quantity) < input.amount) throw new Error("Not enough undyed fabric in stock");
+      const { error: e1 } = await db
+        .from("materials")
+        .update({ quantity: Number(from.quantity) - input.amount })
+        .eq("id", input.fromId);
+      if (e1) throw e1;
+      const { error: e2 } = await db
+        .from("materials")
+        .update({ quantity: Number(to.quantity) + input.amount })
+        .eq("id", input.toId);
+      if (e2) throw e2;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["materials"] }),
+  });
+}
+
