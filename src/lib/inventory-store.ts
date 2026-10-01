@@ -241,6 +241,78 @@ export function useSyncLog() {
   });
 }
 
+/* ── Patterns (bra / brief style library with area charts) ───────────────── */
+
+export function usePatterns() {
+  return useQuery({
+    queryKey: ["patterns"],
+    queryFn: async (): Promise<PatternRow[]> => {
+      const { data, error } = await db.from("patterns").select("*").order("id");
+      if (error) throw error;
+      return (data ?? []) as PatternRow[];
+    },
+  });
+}
+
+export function useCreatePattern() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (row: Omit<PatternRow, "id">) => {
+      const { error } = await db.from("patterns").insert(row);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["patterns"] }),
+  });
+}
+
+export function useUpdatePattern() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, patch }: { id: number; patch: Partial<PatternRow> }) => {
+      const { error } = await db.from("patterns").update(patch).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["patterns"] }),
+  });
+}
+
+export function useDeletePattern() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const { error } = await db.from("patterns").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["patterns"] }),
+  });
+}
+
+/* ── Fabric charts site link (stored in app_settings) ────────────────────── */
+
+export type ChartsSite = { url: string; label: string };
+
+export function useChartsSite() {
+  return useQuery({
+    queryKey: ["app_settings", "charts_site"],
+    queryFn: async (): Promise<ChartsSite> => {
+      const { data, error } = await db.from("app_settings").select("value").eq("key", "charts_site").maybeSingle();
+      if (error) throw error;
+      return { url: "", label: "Fabric charts", ...(data?.value ?? {}) };
+    },
+  });
+}
+
+export function useSaveChartsSite() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (value: ChartsSite) => {
+      const { error } = await db.from("app_settings").upsert({ key: "charts_site", value });
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["app_settings", "charts_site"] }),
+  });
+}
+
 /* ── Cost settings ───────────────────────────────────────────────────────── */
 
 export type CostSettings = {
