@@ -403,8 +403,11 @@ function DesignForm({
   onSave: (patch: Partial<DesignRow> & { name: string }) => void;
   onCancel: () => void;
 }) {
+  const { data: patterns = [] } = usePatterns();
   const [name, setName] = useState(design?.name ?? "");
   const [notes, setNotes] = useState(design?.notes ?? "");
+  const [braPatternId, setBraPatternId] = useState<number | null>(design?.bra_pattern_id ?? null);
+  const [briefPatternId, setBriefPatternId] = useState<number | null>(design?.brief_pattern_id ?? null);
   const [parts, setParts] = useState<Record<PartKey, number | null>>({
     main_fabric_id: design?.main_fabric_id ?? null,
     inner_fabric_id: design?.inner_fabric_id ?? null,
@@ -414,12 +417,21 @@ function DesignForm({
     band_elastic_id: design?.band_elastic_id ?? null,
   });
 
+  const braPatterns = patterns.filter((p) => p.product_type === "bra");
+  const briefPatterns = patterns.filter((p) => p.product_type === "brief");
+
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
         if (!name.trim()) return;
-        onSave({ name: name.trim(), notes, ...parts });
+        onSave({
+          name: name.trim(),
+          notes,
+          bra_pattern_id: braPatternId,
+          brief_pattern_id: briefPatternId,
+          ...parts,
+        });
       }}
       className="space-y-3 rounded-3xl border-4 border-foreground bg-card p-5 shadow-pop"
     >
@@ -441,6 +453,36 @@ function DesignForm({
             onChange={(e) => setNotes(e.target.value)}
             className="mt-1 w-full rounded-xl border-3 border-foreground bg-background px-3 py-2 font-normal"
           />
+        </label>
+        <label className="text-sm font-semibold">
+          Bra style (pattern)
+          <select
+            value={braPatternId ?? ""}
+            onChange={(e) => setBraPatternId(e.target.value ? Number(e.target.value) : null)}
+            className="mt-1 w-full rounded-xl border-3 border-foreground bg-background px-3 py-2 font-normal"
+          >
+            <option value="">— Designer Breathable Bra (default) —</option>
+            {braPatterns.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-sm font-semibold">
+          Brief style (pattern)
+          <select
+            value={briefPatternId ?? ""}
+            onChange={(e) => setBriefPatternId(e.target.value ? Number(e.target.value) : null)}
+            className="mt-1 w-full rounded-xl border-3 border-foreground bg-background px-3 py-2 font-normal"
+          >
+            <option value="">— Designer Breathable Brief (default) —</option>
+            {briefPatterns.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
         </label>
         {PART_FIELDS.map((f) => (
           <label key={f.key} className="text-sm font-semibold">
