@@ -14,8 +14,11 @@ import {
   stockValue,
   useCreateMaterial,
   useDeleteMaterial,
+  useDesigns,
+  useDyeMaterial,
   useMaterials,
   useUpdateMaterial,
+  usedMaterialIds,
   type MaterialRow,
   type ShelfId,
 } from "@/lib/inventory-store";
@@ -49,11 +52,15 @@ function MaterialsPage() {
   const update = useUpdateMaterial();
   const create = useCreateMaterial();
   const remove = useDeleteMaterial();
+  const { data: designs = [] } = useDesigns();
   const [query, setQuery] = useState("");
   const [lowOnly, setLowOnly] = useState(false);
+  const [spareOnly, setSpareOnly] = useState(false);
   const [view, setView] = useState<"cards" | "list">("list");
   const [adding, setAdding] = useState(false);
   const shelf: ShelfId = search.shelf ?? "fabric";
+
+  const usedIds = useMemo(() => usedMaterialIds(designs), [designs]);
 
   const allCategories = useMemo(
     () => [...new Set([...Object.keys(CATEGORY_LABELS), ...materials.map((m) => m.category)])].sort(),
@@ -67,6 +74,7 @@ function MaterialsPage() {
 
   const visible = shelfItems.filter((m) => {
     if (lowOnly && !isLow(m)) return false;
+    if (spareOnly && usedIds.has(m.id)) return false;
     const q = query.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -163,6 +171,10 @@ function MaterialsPage() {
         <label className="flex cursor-pointer items-center gap-2 rounded-full border-4 border-foreground bg-card px-4 py-2 text-sm font-semibold">
           <input type="checkbox" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} />
           Only low stock
+        </label>
+        <label className="flex cursor-pointer items-center gap-2 rounded-full border-4 border-foreground bg-card px-4 py-2 text-sm font-semibold">
+          <input type="checkbox" checked={spareOnly} onChange={(e) => setSpareOnly(e.target.checked)} />
+          Not used in any design
         </label>
         <div className="flex overflow-hidden rounded-full border-4 border-foreground bg-card text-sm font-bold">
           <button
@@ -287,6 +299,7 @@ function ListRow({
       <td className="py-2 pr-2 font-semibold">
         {m.name}
         {low ? <span className="ml-2 rounded-full bg-destructive px-2 py-0.5 text-[10px] font-bold text-destructive-foreground">low</span> : null}
+        {m.is_undyed ? <span className="ml-2 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-bold">undyed</span> : null}
         <span className="block text-xs font-normal text-muted-foreground">{m.supplier_name || "No supplier"}</span>
       </td>
       <td className="py-2 pr-2 text-xs">{categoryLabel(m.category)}</td>
@@ -315,6 +328,7 @@ function ListRow({
         >
           Save
         </button>
+        {m.is_undyed ? <DyeButton from={m} /> : null}
         <button
           onClick={() => onDelete(m)}
           className="ml-2 rounded-full border-3 border-foreground bg-card px-2 py-1 text-xs font-bold"
@@ -324,6 +338,73 @@ function ListRow({
         </button>
       </td>
     </tr>
+  );
+}
+
+/* ── Dye undyed fabric into a colour ─────────────────────────────────────── */
+
+function DyeButton({ from }: { from: MaterialRow }) {
+  const { data: materials = [] } = useMaterials();
+  const dye = useDyeMaterial();
+  const [open, setOpen] = useState(false);
+  const [toId, setToId] = useState<number | "">("");
+  const [amount, setAmount] = useState("");
+  const targets = materials.filter((m) => m.id !== from.id && !m.is_undyed && m.unit === from.unit);
+
+  if (!open) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className="mr-2 rounded-full border-3 border-foreground bg-secondary px-2 py-1 text-xs font-bold"
+      >
+        🎨 Dye
+      </button>
+    );
+  }
+  return (
+    <span className="mr-2 inline-flex items-center gap-1 rounded-full border-3 border-foreground bg-card px-2 py-1 text-xs">
+      <select
+        value={toId}
+        onChange={(e) => setToId(e.target.value ? Number(e.target.value) : "")}
+        className="max-w-32 rounded border-2 border-foreground bg-card px-1 py-0.5"
+      >
+        <option value="">Into…</option>
+        {targets.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.name}
+          </option>
+        ))}
+      </select>
+      <input
+        value={amount}
+        onChange={(e) => setAmount(e.target.value)}
+        inputMode="decimal"
+        placeholder={UNIT_LABEL[from.unit] ?? from.unit}
+        className="w-16 rounded border-2 border-foreground bg-card px-1 py-0.5"
+      />
+      <button
+        disabled={!toId || !(Number(amount) > 0) || dye.isPending}
+        onClick={() =>
+          dye.mutate(
+            { fromId: from.id, toId: Number(toId), amount: Number(amount), materials },
+            {
+              onSuccess: () => {
+                toast.success(`Dyed ${amount} into ${targets.find((t) => t.id === Number(toId))?.name}`);
+                setOpen(false);
+                setAmount("");
+              },
+              onError: (e: unknown) => toast.error(String((e as Error).message ?? e)),
+            },
+          )
+        }
+        className="rounded-full bg-primary px-2 py-0.5 font-bold text-primary-foreground disabled:opacity-40"
+      >
+        Go
+      </button>
+      <button onClick={() => setOpen(false)} className="font-bold">
+        ✕
+      </button>
+    </span>
   );
 }
 
@@ -349,6 +430,7 @@ function AddMaterialForm({
   const [cost, setCost] = useState("0");
   const [supplier, setSupplier] = useState("");
   const [phone, setPhone] = useState("");
+  const [undyed, setUndyed] = useState(false);
   const field = "w-full rounded-xl border-3 border-foreground bg-card px-3 py-2";
 
   const isNew = category === "__new";
@@ -405,6 +487,10 @@ function AddMaterialForm({
         <label className="space-y-1 text-sm font-semibold">
           <span className="opacity-70">Supplier phone</span>
           <input value={phone} onChange={(e) => setPhone(e.target.value)} className={field} />
+        </label>
+        <label className="flex cursor-pointer items-center gap-2 self-end rounded-xl border-3 border-foreground bg-card px-3 py-2 text-sm font-semibold">
+          <input type="checkbox" checked={undyed} onChange={(e) => setUndyed(e.target.checked)} />
+          Undyed (dye into a colour later)
         </label>
       </div>
       <div className="mt-4 flex gap-2">
