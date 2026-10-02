@@ -341,6 +341,73 @@ function ListRow({
   );
 }
 
+/* ── Dye undyed fabric into a colour ─────────────────────────────────────── */
+
+function DyeButton({ from }: { from: MaterialRow }) {
+  const { data: materials = [] } = useMaterials();
+  const dye = useDyeMaterial();
+  const [open, setOpen] = useState(false);
+  const [toId, setToId] = useState<number | "">("");
+  const [amount, setAmount] = useState("");
+  const targets = materials.filter((m) => m.id !== from.id && !m.is_undyed && m.unit === from.unit);
+
+  if (!open) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className="mr-2 rounded-full border-3 border-foreground bg-secondary px-2 py-1 text-xs font-bold"
+      >
+        🎨 Dye
+      </button>
+    );
+  }
+  return (
+    <span className="mr-2 inline-flex items-center gap-1 rounded-full border-3 border-foreground bg-card px-2 py-1 text-xs">
+      <select
+        value={toId}
+        onChange={(e) => setToId(e.target.value ? Number(e.target.value) : "")}
+        className="max-w-32 rounded border-2 border-foreground bg-card px-1 py-0.5"
+      >
+        <option value="">Into…</option>
+        {targets.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.name}
+          </option>
+        ))}
+      </select>
+      <input
+        value={amount}
+        onChange={(e) => setAmount(e.target.value)}
+        inputMode="decimal"
+        placeholder={UNIT_LABEL[from.unit] ?? from.unit}
+        className="w-16 rounded border-2 border-foreground bg-card px-1 py-0.5"
+      />
+      <button
+        disabled={!toId || !(Number(amount) > 0) || dye.isPending}
+        onClick={() =>
+          dye.mutate(
+            { fromId: from.id, toId: Number(toId), amount: Number(amount), materials },
+            {
+              onSuccess: () => {
+                toast.success(`Dyed ${amount} into ${targets.find((t) => t.id === Number(toId))?.name}`);
+                setOpen(false);
+                setAmount("");
+              },
+              onError: (e: unknown) => toast.error(String((e as Error).message ?? e)),
+            },
+          )
+        }
+        className="rounded-full bg-primary px-2 py-0.5 font-bold text-primary-foreground disabled:opacity-40"
+      >
+        Go
+      </button>
+      <button onClick={() => setOpen(false)} className="font-bold">
+        ✕
+      </button>
+    </span>
+  );
+}
+
 /* ── Add form ────────────────────────────────────────────────────────────── */
 
 function AddMaterialForm({
@@ -363,6 +430,7 @@ function AddMaterialForm({
   const [cost, setCost] = useState("0");
   const [supplier, setSupplier] = useState("");
   const [phone, setPhone] = useState("");
+  const [undyed, setUndyed] = useState(false);
   const field = "w-full rounded-xl border-3 border-foreground bg-card px-3 py-2";
 
   const isNew = category === "__new";
