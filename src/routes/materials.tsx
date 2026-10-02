@@ -488,6 +488,10 @@ function AddMaterialForm({
           <span className="opacity-70">Supplier phone</span>
           <input value={phone} onChange={(e) => setPhone(e.target.value)} className={field} />
         </label>
+        <label className="flex cursor-pointer items-center gap-2 self-end rounded-xl border-3 border-foreground bg-card px-3 py-2 text-sm font-semibold">
+          <input type="checkbox" checked={undyed} onChange={(e) => setUndyed(e.target.checked)} />
+          Undyed (dye into a colour later)
+        </label>
       </div>
       <div className="mt-4 flex gap-2">
         <button
