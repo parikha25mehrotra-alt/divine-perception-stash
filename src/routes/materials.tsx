@@ -74,6 +74,7 @@ function MaterialsPage() {
 
   const visible = shelfItems.filter((m) => {
     if (lowOnly && !isLow(m)) return false;
+    if (spareOnly && usedIds.has(m.id)) return false;
     const q = query.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -170,6 +171,10 @@ function MaterialsPage() {
         <label className="flex cursor-pointer items-center gap-2 rounded-full border-4 border-foreground bg-card px-4 py-2 text-sm font-semibold">
           <input type="checkbox" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} />
           Only low stock
+        </label>
+        <label className="flex cursor-pointer items-center gap-2 rounded-full border-4 border-foreground bg-card px-4 py-2 text-sm font-semibold">
+          <input type="checkbox" checked={spareOnly} onChange={(e) => setSpareOnly(e.target.checked)} />
+          Not used in any design
         </label>
         <div className="flex overflow-hidden rounded-full border-4 border-foreground bg-card text-sm font-bold">
           <button
