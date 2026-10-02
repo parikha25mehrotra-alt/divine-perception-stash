@@ -14,8 +14,11 @@ import {
   stockValue,
   useCreateMaterial,
   useDeleteMaterial,
+  useDesigns,
+  useDyeMaterial,
   useMaterials,
   useUpdateMaterial,
+  usedMaterialIds,
   type MaterialRow,
   type ShelfId,
 } from "@/lib/inventory-store";
@@ -49,11 +52,15 @@ function MaterialsPage() {
   const update = useUpdateMaterial();
   const create = useCreateMaterial();
   const remove = useDeleteMaterial();
+  const { data: designs = [] } = useDesigns();
   const [query, setQuery] = useState("");
   const [lowOnly, setLowOnly] = useState(false);
+  const [spareOnly, setSpareOnly] = useState(false);
   const [view, setView] = useState<"cards" | "list">("list");
   const [adding, setAdding] = useState(false);
   const shelf: ShelfId = search.shelf ?? "fabric";
+
+  const usedIds = useMemo(() => usedMaterialIds(designs), [designs]);
 
   const allCategories = useMemo(
     () => [...new Set([...Object.keys(CATEGORY_LABELS), ...materials.map((m) => m.category)])].sort(),
