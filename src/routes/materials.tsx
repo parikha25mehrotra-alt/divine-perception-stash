@@ -299,6 +299,7 @@ function ListRow({
       <td className="py-2 pr-2 font-semibold">
         {m.name}
         {low ? <span className="ml-2 rounded-full bg-destructive px-2 py-0.5 text-[10px] font-bold text-destructive-foreground">low</span> : null}
+        {m.is_undyed ? <span className="ml-2 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-bold">undyed</span> : null}
         <span className="block text-xs font-normal text-muted-foreground">{m.supplier_name || "No supplier"}</span>
       </td>
       <td className="py-2 pr-2 text-xs">{categoryLabel(m.category)}</td>
@@ -327,6 +328,7 @@ function ListRow({
         >
           Save
         </button>
+        {m.is_undyed ? <DyeButton from={m} /> : null}
         <button
           onClick={() => onDelete(m)}
           className="ml-2 rounded-full border-3 border-foreground bg-card px-2 py-1 text-xs font-bold"
