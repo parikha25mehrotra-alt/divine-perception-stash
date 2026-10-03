@@ -9,6 +9,7 @@ import {
   useCostSettings,
   useMaterials,
   useSaveCostSettings,
+  type CostItem,
   type CostSettings,
   type MaterialRow,
 } from "@/lib/inventory-store";
@@ -41,196 +42,182 @@ function SettingsPage() {
     if (saved) setForm(saved);
   }, [saved]);
 
-  const set = <K extends keyof CostSettings>(key: K, value: CostSettings[K]) =>
-    setForm((f) => ({ ...f, [key]: value }));
-
   const unitCost = (id: number | null) =>
     id ? Number(materials.find((m) => m.id === id)?.cost_per_unit ?? 0) : 0;
+  const updateItem = (id: string, patch: Partial<CostItem>) =>
+    setForm((f) => ({ ...f, items: f.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) }));
+  const removeItem = (id: string) => setForm((f) => ({ ...f, items: f.items.filter((i) => i.id !== id) }));
+  const addItem = (per: "piece" | "order") =>
+    setForm((f) => ({
+      ...f,
+      items: [
+        ...f.items,
+        { id: crypto.randomUUID(), label: "New item", materialId: null, amount: 1, per, enabled: true },
+      ],
+    }));
 
-  const perPiece =
-    (form.includeThread ? form.threadPerPiece * unitCost(form.threadMaterialId) : 0) +
-    (form.includeGoldBag ? form.goldBagPerPiece * unitCost(form.goldBagMaterialId) : 0) +
-    (form.includeLabel ? form.labelPerPiece * unitCost(form.labelMaterialId) : 0);
-  const perOrder = form.includeOuter ? form.outerPerOrder * unitCost(form.outerMaterialId) : 0;
+  const total = (per: "piece" | "order") =>
+    form.items
+      .filter((i) => i.enabled && i.per === per)
+      .reduce((s, i) => s + i.amount * unitCost(i.materialId), 0);
+
+  const section = (per: "piece" | "order") => {
+    const list = form.items.filter((i) => i.per === per);
+    return (
+      <div className="space-y-3">
+        {list.length === 0 ? <p className="text-sm text-muted-foreground">Nothing added yet.</p> : null}
+        {list.map((i) => (
+          <ItemRow
+            key={i.id}
+            item={i}
+            materials={materials}
+            unitCost={unitCost(i.materialId)}
+            onChange={(patch) => updateItem(i.id, patch)}
+            onRemove={() => removeItem(i.id)}
+          />
+        ))}
+        <button
+          onClick={() => addItem(per)}
+          className="w-full rounded-2xl border-3 border-dashed border-foreground bg-background px-3 py-2 text-sm font-semibold hover:bg-accent/30"
+        >
+          + Add an item {per === "piece" ? "per piece" : "per order"}
+        </button>
+        <p className="text-right text-sm font-semibold">
+          Adds {money(total(per))} {per === "piece" ? "to every piece" : "to every order"}
+        </p>
+      </div>
+    );
+  };
 
   return (
     <AppShell>
       <h1 className="mb-1 font-display text-4xl">Cost settings</h1>
-      <p className="mb-6 text-sm text-muted-foreground">
-        Decide what gets added on top of fabric and elastic when a piece is costed — and how much of it is
-        used. These same amounts are deducted from stock when you record an order.
+      <p className="mb-6 max-w-2xl text-sm text-muted-foreground">
+        Fabric and elastic are always costed from the pattern. Here you list the extras that go into each
+        piece or order — add, rename, switch off or remove anything. Ticked items are also taken out of stock
+        when you record an order.
       </p>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Panel title="Per piece" emoji="🧵">
-          <div className="space-y-4">
-            <Toggle
-              label="Hardware (rings, sliders, hooks, eyes)"
-              hint="Fixed set on every bra"
+        <Panel title="Every piece uses" emoji="🧵">
+          <label className="mb-3 flex items-start gap-3 rounded-2xl border-3 border-foreground bg-background px-3 py-2">
+            <input
+              type="checkbox"
+              className="mt-1"
               checked={form.includeHardware}
-              onChange={(v) => set("includeHardware", v)}
+              onChange={(e) => setForm((f) => ({ ...f, includeHardware: e.target.checked }))}
             />
-            <Line
-              label="Thread"
-              checked={form.includeThread}
-              onToggle={(v) => set("includeThread", v)}
-              amount={form.threadPerPiece}
-              onAmount={(v) => set("threadPerPiece", v)}
-              materialId={form.threadMaterialId}
-              onMaterial={(v) => set("threadMaterialId", v)}
-              materials={materials}
-              suffix="per piece"
-            />
-            <Line
-              label="Gold bag"
-              checked={form.includeGoldBag}
-              onToggle={(v) => set("includeGoldBag", v)}
-              amount={form.goldBagPerPiece}
-              onAmount={(v) => set("goldBagPerPiece", v)}
-              materialId={form.goldBagMaterialId}
-              onMaterial={(v) => set("goldBagMaterialId", v)}
-              materials={materials}
-              suffix="per piece"
-            />
-            <Line
-              label="Fabric label"
-              checked={form.includeLabel}
-              onToggle={(v) => set("includeLabel", v)}
-              amount={form.labelPerPiece}
-              onAmount={(v) => set("labelPerPiece", v)}
-              materialId={form.labelMaterialId}
-              onMaterial={(v) => set("labelMaterialId", v)}
-              materials={materials}
-              suffix="per piece"
-            />
-          </div>
+            <span>
+              <span className="block text-sm font-semibold">Bra hardware from the pattern</span>
+              <span className="block text-xs text-muted-foreground">Rings, sliders, hooks and eyes</span>
+            </span>
+          </label>
+          {section("piece")}
         </Panel>
 
-        <Panel title="Per order" emoji="📦">
-          <Line
-            label="Outer packaging (red bag or box)"
-            checked={form.includeOuter}
-            onToggle={(v) => set("includeOuter", v)}
-            amount={form.outerPerOrder}
-            onAmount={(v) => set("outerPerOrder", v)}
-            materialId={form.outerMaterialId}
-            onMaterial={(v) => set("outerMaterialId", v)}
-            materials={materials}
-            suffix="per order"
-          />
+        <Panel title="Every order uses" emoji="📦">
+          {section("order")}
 
-          <div className="mt-6 space-y-2">
-            <label className="block text-sm font-semibold">
-              Safety buffer per size ({form.safetyBuffer} pieces)
-            </label>
+          <div className="mt-6 space-y-2 rounded-2xl border-3 border-foreground bg-background p-3">
+            <label className="block text-sm font-semibold">Safety buffer: {form.safetyBuffer} pieces per size</label>
             <input
               type="range"
               min={1}
               max={20}
               value={form.safetyBuffer}
-              onChange={(e) => set("safetyBuffer", Number(e.target.value))}
+              onChange={(e) => setForm((f) => ({ ...f, safetyBuffer: Number(e.target.value) }))}
               className="w-full"
             />
             <p className="text-xs text-muted-foreground">
-              How many pieces of each size you always want to be able to make. A fabric is flagged as low
-              once it can no longer cover this many of the largest size.
+              A fabric turns “low” once it can no longer make this many of the largest size.
             </p>
           </div>
-
-          <div className="mt-6 rounded-2xl border-3 border-dashed border-foreground bg-background p-4 text-sm">
-            <p className="font-semibold">Adds up to</p>
-            <p>{money(perPiece)} on every piece</p>
-            <p>{money(perOrder)} on every order</p>
-          </div>
-
-          <button
-            onClick={() =>
-              save.mutate(form, {
-                onSuccess: () => toast.success("Cost settings saved"),
-                onError: (e) => toast.error((e as Error).message),
-              })
-            }
-            disabled={save.isPending}
-            className="mt-5 w-full rounded-full border-4 border-foreground bg-primary px-5 py-2 font-display text-lg text-primary-foreground shadow-pop transition-transform hover:-translate-y-0.5 disabled:opacity-50"
-          >
-            {save.isPending ? "Saving…" : "Save settings"}
-          </button>
         </Panel>
+      </div>
+
+      <div className="sticky bottom-4 mt-6 flex flex-wrap items-center gap-3 rounded-full border-4 border-foreground bg-card px-5 py-3 shadow-pop">
+        <span className="text-sm">
+          A single bra or brief costs <b>{money(total("piece"))}</b> extra, plus <b>{money(total("order"))}</b> per order.
+        </span>
+        <button
+          onClick={() => setForm(DEFAULT_COST_SETTINGS)}
+          className="ml-auto rounded-full border-3 border-foreground bg-background px-4 py-1 text-sm font-semibold"
+        >
+          Reset
+        </button>
+        <button
+          onClick={() =>
+            save.mutate(form, {
+              onSuccess: () => toast.success("Cost settings saved"),
+              onError: (e) => toast.error((e as Error).message),
+            })
+          }
+          disabled={save.isPending}
+          className="rounded-full border-3 border-foreground bg-primary px-5 py-1 font-display text-primary-foreground disabled:opacity-50"
+        >
+          {save.isPending ? "Saving…" : "Save"}
+        </button>
       </div>
     </AppShell>
   );
 }
 
-function Toggle({
-  label,
-  hint,
-  checked,
-  onChange,
-}: {
-  label: string;
-  hint?: string;
-  checked: boolean;
-  onChange: (v: boolean) => void;
-}) {
-  return (
-    <label className="flex items-start gap-3 rounded-2xl border-3 border-foreground bg-background px-3 py-2">
-      <input type="checkbox" className="mt-1" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span>
-        <span className="block text-sm font-semibold">{label}</span>
-        {hint ? <span className="block text-xs text-muted-foreground">{hint}</span> : null}
-      </span>
-    </label>
-  );
-}
-
-function Line({
-  label,
-  checked,
-  onToggle,
-  amount,
-  onAmount,
-  materialId,
-  onMaterial,
+function ItemRow({
+  item,
   materials,
-  suffix,
+  unitCost,
+  onChange,
+  onRemove,
 }: {
-  label: string;
-  checked: boolean;
-  onToggle: (v: boolean) => void;
-  amount: number;
-  onAmount: (v: number) => void;
-  materialId: number | null;
-  onMaterial: (v: number | null) => void;
+  item: CostItem;
   materials: MaterialRow[];
-  suffix: string;
+  unitCost: number;
+  onChange: (patch: Partial<CostItem>) => void;
+  onRemove: () => void;
 }) {
   return (
-    <div className="rounded-2xl border-3 border-foreground bg-background px-3 py-2">
-      <label className="flex items-center gap-2 text-sm font-semibold">
-        <input type="checkbox" checked={checked} onChange={(e) => onToggle(e.target.checked)} />
-        {label}
-      </label>
+    <div className={`rounded-2xl border-3 border-foreground bg-background px-3 py-2 ${item.enabled ? "" : "opacity-60"}`}>
+      <div className="flex items-center gap-2">
+        <input type="checkbox" checked={item.enabled} onChange={(e) => onChange({ enabled: e.target.checked })} />
+        <input
+          value={item.label}
+          onChange={(e) => onChange({ label: e.target.value })}
+          className="min-w-0 flex-1 rounded-lg border-2 border-transparent bg-transparent px-1 text-sm font-semibold hover:border-foreground focus:border-foreground"
+        />
+        <span className="text-xs font-semibold">{money(item.amount * unitCost)}</span>
+        <button onClick={onRemove} aria-label="Remove item" className="rounded-full px-2 text-lg leading-none hover:bg-destructive/20">
+          ×
+        </button>
+      </div>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
         <input
           type="number"
           step="0.1"
           min="0"
-          value={amount}
-          onChange={(e) => onAmount(Number(e.target.value))}
+          value={item.amount}
+          onChange={(e) => onChange({ amount: Number(e.target.value) })}
           className="w-20 rounded-lg border-3 border-foreground bg-card px-2 py-1"
         />
-        <span className="text-muted-foreground">{suffix} of</span>
+        <span className="text-muted-foreground">×</span>
         <select
-          value={materialId ?? ""}
-          onChange={(e) => onMaterial(e.target.value ? Number(e.target.value) : null)}
+          value={item.materialId ?? ""}
+          onChange={(e) => onChange({ materialId: e.target.value ? Number(e.target.value) : null })}
           className="min-w-0 flex-1 rounded-lg border-3 border-foreground bg-card px-2 py-1"
         >
-          <option value="">— pick a material —</option>
+          <option value="">— pick from stock —</option>
           {materials.map((m) => (
             <option key={m.id} value={m.id}>
-              {m.name}
+              {m.name} ({money(Number(m.cost_per_unit))} each)
             </option>
           ))}
+        </select>
+        <select
+          value={item.per}
+          onChange={(e) => onChange({ per: e.target.value as "piece" | "order" })}
+          className="rounded-lg border-3 border-foreground bg-card px-2 py-1"
+        >
+          <option value="piece">per piece</option>
+          <option value="order">per order</option>
         </select>
       </div>
     </div>

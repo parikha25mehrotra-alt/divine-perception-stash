@@ -315,39 +315,57 @@ export function useSaveChartsSite() {
 
 /* ── Cost settings ───────────────────────────────────────────────────────── */
 
+export type CostItem = {
+  id: string;
+  label: string;
+  materialId: number | null;
+  amount: number;
+  per: "piece" | "order";
+  enabled: boolean;
+};
+
 export type CostSettings = {
   includeHardware: boolean;
-  includeThread: boolean;
-  threadPerPiece: number;
-  threadMaterialId: number | null;
-  includeGoldBag: boolean;
-  goldBagPerPiece: number;
-  goldBagMaterialId: number | null;
-  includeOuter: boolean;
-  outerPerOrder: number;
-  outerMaterialId: number | null;
-  includeLabel: boolean;
-  labelPerPiece: number;
-  labelMaterialId: number | null;
   safetyBuffer: number;
+  items: CostItem[];
 };
 
 export const DEFAULT_COST_SETTINGS: CostSettings = {
   includeHardware: true,
-  includeThread: true,
-  threadPerPiece: 0.5,
-  threadMaterialId: 25,
-  includeGoldBag: true,
-  goldBagPerPiece: 1,
-  goldBagMaterialId: 38,
-  includeOuter: true,
-  outerPerOrder: 1,
-  outerMaterialId: 39,
-  includeLabel: true,
-  labelPerPiece: 1,
-  labelMaterialId: 37,
   safetyBuffer: 5,
+  items: [
+    { id: "thread", label: "Thread", materialId: 25, amount: 0.5, per: "piece", enabled: true },
+    { id: "gold", label: "Gold bag", materialId: 38, amount: 1, per: "piece", enabled: true },
+    { id: "label", label: "Fabric label", materialId: 37, amount: 1, per: "piece", enabled: true },
+    { id: "outer", label: "Red bag or box", materialId: 39, amount: 1, per: "order", enabled: true },
+  ],
 };
+
+/** Accepts older saved settings (fixed fields) and turns them into the flexible list. */
+export function normalizeCostSettings(v: any): CostSettings {
+  if (!v) return DEFAULT_COST_SETTINGS;
+  if (Array.isArray(v.items)) return { ...DEFAULT_COST_SETTINGS, ...v };
+  const d = DEFAULT_COST_SETTINGS.items;
+  const old = (id: string, inc: string, amt: string, mat: string) => {
+    const base = d.find((i) => i.id === id)!;
+    return {
+      ...base,
+      enabled: v[inc] ?? base.enabled,
+      amount: v[amt] ?? base.amount,
+      materialId: v[mat] ?? base.materialId,
+    };
+  };
+  return {
+    includeHardware: v.includeHardware ?? true,
+    safetyBuffer: v.safetyBuffer ?? 5,
+    items: [
+      old("thread", "includeThread", "threadPerPiece", "threadMaterialId"),
+      old("gold", "includeGoldBag", "goldBagPerPiece", "goldBagMaterialId"),
+      old("label", "includeLabel", "labelPerPiece", "labelMaterialId"),
+      old("outer", "includeOuter", "outerPerOrder", "outerMaterialId"),
+    ],
+  };
+}
 
 export function useCostSettings() {
   return useQuery({
@@ -355,7 +373,7 @@ export function useCostSettings() {
     queryFn: async (): Promise<CostSettings> => {
       const { data, error } = await db.from("app_settings").select("value").eq("key", "cost").maybeSingle();
       if (error) throw error;
-      return { ...DEFAULT_COST_SETTINGS, ...(data?.value ?? {}) };
+      return normalizeCostSettings(data?.value);
     },
   });
 }
@@ -377,26 +395,13 @@ export function extraCostLines(cost: CostSettings, materials: MaterialRow[]) {
     id ? Number(materials.find((m) => m.id === id)?.cost_per_unit ?? 0) : 0;
   const name = (id: number | null) => materials.find((m) => m.id === id)?.name ?? "—";
   const lines: { label: string; amount: number }[] = [];
-  if (cost.includeThread)
+  for (const i of cost.items) {
+    if (!i.enabled || !i.materialId) continue;
     lines.push({
-      label: `Thread ${cost.threadPerPiece} × ${name(cost.threadMaterialId)}`,
-      amount: cost.threadPerPiece * unit(cost.threadMaterialId),
+      label: `${i.label} · ${i.amount} × ${name(i.materialId)}${i.per === "order" ? " (per order)" : ""}`,
+      amount: i.amount * unit(i.materialId),
     });
-  if (cost.includeGoldBag)
-    lines.push({
-      label: `${name(cost.goldBagMaterialId)} × ${cost.goldBagPerPiece}`,
-      amount: cost.goldBagPerPiece * unit(cost.goldBagMaterialId),
-    });
-  if (cost.includeOuter)
-    lines.push({
-      label: `${name(cost.outerMaterialId)} × ${cost.outerPerOrder}`,
-      amount: cost.outerPerOrder * unit(cost.outerMaterialId),
-    });
-  if (cost.includeLabel)
-    lines.push({
-      label: `${name(cost.labelMaterialId)} × ${cost.labelPerPiece}`,
-      amount: cost.labelPerPiece * unit(cost.labelMaterialId),
-    });
+  }
   return lines;
 }
 
@@ -514,11 +519,9 @@ export function planDeductions(
   }
 
   // Shared finishing items — driven by your cost settings
-  const nameOf = (id: number | null) => materials.find((m) => m.id === id)?.name ?? "Item";
-  if (cost.includeThread) push(cost.threadMaterialId, cost.threadPerPiece, `Thread (${nameOf(cost.threadMaterialId)})`);
-  if (cost.includeLabel) push(cost.labelMaterialId, cost.labelPerPiece, nameOf(cost.labelMaterialId));
-  if (cost.includeGoldBag) push(cost.goldBagMaterialId, cost.goldBagPerPiece, nameOf(cost.goldBagMaterialId));
-  if (cost.includeOuter) push(cost.outerMaterialId, cost.outerPerOrder, nameOf(cost.outerMaterialId));
+  for (const i of cost.items) {
+    if (i.enabled) push(i.materialId, i.amount, i.label);
+  }
   return out;
 }
 
