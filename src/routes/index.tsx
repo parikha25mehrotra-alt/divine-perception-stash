@@ -15,7 +15,7 @@ const BANNERS = [
 // Pick one banner per 4-day window so the image changes every 4 days.
 function bannerOfTheDay() {
   const fourDayWindow = Math.floor(Date.now() / (4 * 24 * 60 * 60 * 1000));
-  return BANNERS[fourDayWindow % BANNERS.length];
+  return BANNERS[fourDayWindow % BANNERS.length]!;
 }
 import {
   SHELVES,
