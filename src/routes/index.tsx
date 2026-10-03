@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, Panel, Stat } from "@/components/AppShell";
-import { useEffect, useState } from "react";
 import heroShop from "@/assets/hero-shop.jpg";
 import hero2 from "@/assets/hero-2.jpg";
 import hero3 from "@/assets/hero-3.jpg";
@@ -12,6 +11,12 @@ const BANNERS = [
   { src: hero4, alt: "Packing table with gold bags, red bags and gift boxes", tag: "The Packing Table" },
   { src: heroShop, alt: "Illustrated fabric shop full of rolls and thread", tag: "The Stockroom" },
 ];
+
+// Pick one banner per 4-day window so the image changes every 4 days.
+function bannerOfTheDay() {
+  const fourDayWindow = Math.floor(Date.now() / (4 * 24 * 60 * 60 * 1000));
+  return BANNERS[fourDayWindow % BANNERS.length];
+}
 import {
   SHELVES,
   UNIT_LABEL,
