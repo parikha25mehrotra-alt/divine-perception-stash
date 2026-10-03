@@ -62,34 +62,24 @@ function Dashboard() {
   const mainFabrics = materials.filter((m) => m.category === "main_fabric");
   const totalMainCm2 = mainFabrics.reduce((s, m) => s + Number(m.quantity), 0);
   const buildable = getDesignYield(totalMainCm2);
-  const [slide, setSlide] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => setSlide((s) => (s + 1) % BANNERS.length), 5000);
-    return () => clearInterval(t);
-  }, []);
+  const banner = bannerOfTheDay();
 
   return (
     <AppShell>
       <section className="relative mb-8 overflow-hidden rounded-[2rem] border-4 border-foreground shadow-pop">
         <div className="relative h-56 w-full sm:h-72">
-          {BANNERS.map((b, i) => (
-            <img
-              key={b.tag}
-              src={b.src}
-              alt={b.alt}
-              width={1536}
-              height={768}
-              loading={i === 0 ? undefined : "lazy"}
-              className={`absolute inset-0 h-full w-full object-cover transition-all duration-1000 ${
-                i === slide ? "scale-100 opacity-100" : "scale-110 opacity-0"
-              }`}
-            />
-          ))}
+          <img
+            src={banner.src}
+            alt={banner.alt}
+            width={1536}
+            height={768}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
         </div>
         <div className="absolute inset-0 bg-gradient-to-r from-foreground/80 via-foreground/40 to-transparent" />
         <div className="absolute inset-0 flex flex-col justify-center gap-2 p-6 sm:p-10">
           <span className="w-fit animate-wiggle rounded-full border-3 border-foreground bg-accent px-3 py-1 text-xs font-bold uppercase tracking-widest text-accent-foreground">
-            {BANNERS[slide]?.tag}
+            {banner.tag}
           </span>
           <h1 className="max-w-xl font-display text-3xl text-card sm:text-5xl">
             Every thread, ring &amp; ribbon in one magical place
@@ -97,18 +87,6 @@ function Dashboard() {
           <p className="max-w-md text-sm text-card/90">
             {materials.length} materials · {designs.length} designs · updated live
           </p>
-        </div>
-        <div className="absolute bottom-3 right-4 flex gap-2">
-          {BANNERS.map((b, i) => (
-            <button
-              key={b.tag}
-              aria-label={`Show ${b.tag}`}
-              onClick={() => setSlide(i)}
-              className={`h-3 rounded-full border-2 border-foreground transition-all ${
-                i === slide ? "w-8 bg-accent" : "w-3 bg-card"
-              }`}
-            />
-          ))}
         </div>
       </section>
 
