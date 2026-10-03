@@ -84,7 +84,7 @@ function Dashboard() {
         <div className="absolute inset-0 bg-gradient-to-r from-foreground/80 via-foreground/40 to-transparent" />
         <div className="absolute inset-0 flex flex-col justify-center gap-2 p-6 sm:p-10">
           <span className="w-fit animate-wiggle rounded-full border-3 border-foreground bg-accent px-3 py-1 text-xs font-bold uppercase tracking-widest text-accent-foreground">
-            {BANNERS[slide].tag}
+            {BANNERS[slide]?.tag}
           </span>
           <h1 className="max-w-xl font-display text-3xl text-card sm:text-5xl">
             Every thread, ring &amp; ribbon in one magical place
