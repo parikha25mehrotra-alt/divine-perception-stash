@@ -1,6 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell, Panel, Stat } from "@/components/AppShell";
+import { useEffect, useState } from "react";
 import heroShop from "@/assets/hero-shop.jpg";
+import hero2 from "@/assets/hero-2.jpg";
+import hero3 from "@/assets/hero-3.jpg";
+import hero4 from "@/assets/hero-4.jpg";
+
+const BANNERS = [
+  { src: hero2, alt: "Cartoon lingerie atelier with dress forms and fabric rolls", tag: "The Atelier" },
+  { src: hero3, alt: "Floating ribbons, rings, sliders and thread spools", tag: "The Trims" },
+  { src: hero4, alt: "Packing table with gold bags, red bags and gift boxes", tag: "The Packing Table" },
+  { src: heroShop, alt: "Illustrated fabric shop full of rolls and thread", tag: "The Stockroom" },
+];
 import {
   SHELVES,
   UNIT_LABEL,
@@ -46,21 +57,34 @@ function Dashboard() {
   const mainFabrics = materials.filter((m) => m.category === "main_fabric");
   const totalMainCm2 = mainFabrics.reduce((s, m) => s + Number(m.quantity), 0);
   const buildable = getDesignYield(totalMainCm2);
+  const [slide, setSlide] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setSlide((s) => (s + 1) % BANNERS.length), 5000);
+    return () => clearInterval(t);
+  }, []);
 
   return (
     <AppShell>
       <section className="relative mb-8 overflow-hidden rounded-[2rem] border-4 border-foreground shadow-pop">
-        <img
-          src={heroShop}
-          alt="Illustrated fabric shop full of rolls, ribbons and thread spools"
-          width={1536}
-          height={768}
-          className="h-56 w-full object-cover sm:h-72"
-        />
+        <div className="relative h-56 w-full sm:h-72">
+          {BANNERS.map((b, i) => (
+            <img
+              key={b.tag}
+              src={b.src}
+              alt={b.alt}
+              width={1536}
+              height={768}
+              loading={i === 0 ? undefined : "lazy"}
+              className={`absolute inset-0 h-full w-full object-cover transition-all duration-1000 ${
+                i === slide ? "scale-100 opacity-100" : "scale-110 opacity-0"
+              }`}
+            />
+          ))}
+        </div>
         <div className="absolute inset-0 bg-gradient-to-r from-foreground/80 via-foreground/40 to-transparent" />
         <div className="absolute inset-0 flex flex-col justify-center gap-2 p-6 sm:p-10">
           <span className="w-fit animate-wiggle rounded-full border-3 border-foreground bg-accent px-3 py-1 text-xs font-bold uppercase tracking-widest text-accent-foreground">
-            The Stockroom
+            {BANNERS[slide].tag}
           </span>
           <h1 className="max-w-xl font-display text-3xl text-card sm:text-5xl">
             Every thread, ring &amp; ribbon in one magical place
@@ -68,6 +92,18 @@ function Dashboard() {
           <p className="max-w-md text-sm text-card/90">
             {materials.length} materials · {designs.length} designs · updated live
           </p>
+        </div>
+        <div className="absolute bottom-3 right-4 flex gap-2">
+          {BANNERS.map((b, i) => (
+            <button
+              key={b.tag}
+              aria-label={`Show ${b.tag}`}
+              onClick={() => setSlide(i)}
+              className={`h-3 rounded-full border-2 border-foreground transition-all ${
+                i === slide ? "w-8 bg-accent" : "w-3 bg-card"
+              }`}
+            />
+          ))}
         </div>
       </section>
 
