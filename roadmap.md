@@ -1,0 +1,3 @@
+- [ ] Update the app palette to misty hot pink, lavender, green, and blue.
+- [ ] Record the supplied finished bra and brief orders using the Indian size charts; resolve size 2 and unavailable design mappings before stock changes.
+- [ ] Add in-app banner image generation and a saved library for later rotation.
