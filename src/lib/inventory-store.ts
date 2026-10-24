@@ -592,6 +592,116 @@ export function useRecordOrder() {
   });
 }
 
+/* ── Banner library (stored in app_settings; files in the banner-images bucket) ─ */
+
+export type BannerItem = {
+  id: string;
+  path: string;
+  prompt: string;
+  createdAt: string;
+  inRotation: boolean;
+};
+
+export function useBannerLibrary() {
+  return useQuery({
+    queryKey: ["app_settings", "banner_library"],
+    queryFn: async (): Promise<BannerItem[]> => {
+      const { data, error } = await db
+        .from("app_settings")
+        .select("value")
+        .eq("key", "banner_library")
+        .maybeSingle();
+      if (error) throw error;
+      const list = (data?.value as { banners?: BannerItem[] } | null)?.banners;
+      return Array.isArray(list) ? list : [];
+    },
+  });
+}
+
+function readLibrary(): BannerItem[] {
+  return [];
+}
+
+export function useAddBanner() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { blob: Blob; filename: string; prompt: string; contentType: string }) => {
+      const path = `user/${Date.now()}-${input.filename.replace(/[^\w.\-]+/g, "_")}`;
+      const { error: upErr } = await supabase.storage
+        .from("banner-images")
+        .upload(path, input.blob, { contentType: input.contentType, upsert: false });
+      if (upErr) throw upErr;
+      const item: BannerItem = {
+        id: crypto.randomUUID(),
+        path,
+        prompt: input.prompt,
+        createdAt: new Date().toISOString(),
+        inRotation: true,
+      };
+      const { data, error } = await db.from("app_settings").select("value").eq("key", "banner_library").maybeSingle();
+      if (error) throw error;
+      const list = (data?.value as { banners?: BannerItem[] } | null)?.banners ?? [];
+      const { error: saveErr } = await db
+        .from("app_settings")
+        .upsert({ key: "banner_library", value: { banners: [...list, item] } });
+      if (saveErr) throw saveErr;
+      return item;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["app_settings", "banner_library"] }),
+  });
+}
+
+export function useUpdateBanner() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, patch }: { id: string; patch: Partial<BannerItem> }) => {
+      const { data, error } = await db.from("app_settings").select("value").eq("key", "banner_library").maybeSingle();
+      if (error) throw error;
+      const list = ((data?.value as { banners?: BannerItem[] } | null)?.banners ?? []) as BannerItem[];
+      const next = list.map((b) => (b.id === id ? { ...b, ...patch } : b));
+      const { error: saveErr } = await db
+        .from("app_settings")
+        .upsert({ key: "banner_library", value: { banners: next } });
+      if (saveErr) throw saveErr;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["app_settings", "banner_library"] }),
+  });
+}
+
+export function useDeleteBanner() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data, error } = await db.from("app_settings").select("value").eq("key", "banner_library").maybeSingle();
+      if (error) throw error;
+      const list = ((data?.value as { banners?: BannerItem[] } | null)?.banners ?? []) as BannerItem[];
+      const item = list.find((b) => b.id === id);
+      if (!item) throw new Error("Banner not found");
+      const { error: rmErr } = await supabase.storage.from("banner-images").remove([item.path]);
+      if (rmErr) console.warn("storage remove failed", rmErr.message);
+      const { error: saveErr } = await db
+        .from("app_settings")
+        .upsert({ key: "banner_library", value: { banners: list.filter((b) => b.id !== id) } });
+      if (saveErr) throw saveErr;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["app_settings", "banner_library"] }),
+  });
+}
+
+/** A fresh signed URL for a stored banner (valid one week; re-fetched per session). */
+export function useBannerSignedUrl(path: string | null) {
+  return useQuery({
+    queryKey: ["banner_signed_url", path],
+    enabled: !!path,
+    staleTime: 1000 * 60 * 60,
+    queryFn: async (): Promise<string> => {
+      const { data, error } = await supabase.storage.from("banner-images").createSignedUrl(path!, 60 * 60 * 24 * 7);
+      if (error || !data?.signedUrl) throw error ?? new Error("Could not open the banner");
+      return data.signedUrl;
+    },
+  });
+}
+
 /* ── Derived helpers ─────────────────────────────────────────────────────── */
 
 export function isLow(m: MaterialRow) {
