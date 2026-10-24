@@ -478,6 +478,17 @@ export function useDeleteDesign() {
 
 export type Deduction = { materialId: number; amount: number; label: string };
 
+/** Your size lists use Indian brief numbers; the saved pattern charts use AU sizes. */
+const BRIEF_IN_TO_CHART: Record<string, string> = {
+  "2": "6", "4": "8", "6": "10", "8": "12", "10": "14", "12": "16",
+  "14": "18", "16": "20", "18": "22", "20": "24",
+};
+
+function recipeSize(productType: "bra" | "brief", size: string) {
+  if (productType !== "brief") return size;
+  return BRIEF_IN_TO_CHART[size] ?? size;
+}
+
 export function planDeductions(
   productType: "bra" | "brief",
   size: string,
