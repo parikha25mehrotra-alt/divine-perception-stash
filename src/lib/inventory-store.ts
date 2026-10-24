@@ -618,10 +618,6 @@ export function useBannerLibrary() {
   });
 }
 
-function readLibrary(): BannerItem[] {
-  return [];
-}
-
 export function useAddBanner() {
   const qc = useQueryClient();
   return useMutation({

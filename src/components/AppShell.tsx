@@ -35,6 +35,7 @@ const NAV = [
   { to: "/patterns", label: "Patterns", emoji: "✂️" },
   { to: "/orders", label: "Orders", emoji: "📮" },
   { to: "/yield", label: "Yield", emoji: "📐" },
+  { to: "/banners", label: "Banners", emoji: "🖼️" },
   { to: "/sync", label: "Sync", emoji: "🔮" },
   { to: "/settings", label: "Settings", emoji: "⚙️" },
 ] as const;
