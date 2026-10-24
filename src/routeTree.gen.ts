@@ -17,6 +17,7 @@ import { Route as PatternsRouteImport } from './routes/patterns'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SyncRouteImport } from './routes/sync'
 import { Route as YieldRouteImport } from './routes/yield'
+import { Route as ApiGenerateImageRouteImport } from './routes/api/generate-image'
 import { Route as ApiPublicFabricLevelsRouteImport } from './routes/api/public/fabric-levels'
 
 const IndexRoute = IndexRouteImport.update({
@@ -59,6 +60,11 @@ const YieldRoute = YieldRouteImport.update({
   path: '/yield',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiGenerateImageRoute = ApiGenerateImageRouteImport.update({
+  id: '/api/generate-image',
+  path: '/api/generate-image',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicFabricLevelsRoute = ApiPublicFabricLevelsRouteImport.update({
   id: '/api/public/fabric-levels',
   path: '/api/public/fabric-levels',
@@ -74,6 +80,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/sync': typeof SyncRoute
   '/yield': typeof YieldRoute
+  '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/public/fabric-levels': typeof ApiPublicFabricLevelsRoute
 }
 export interface FileRoutesByTo {
@@ -85,6 +92,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/sync': typeof SyncRoute
   '/yield': typeof YieldRoute
+  '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/public/fabric-levels': typeof ApiPublicFabricLevelsRoute
 }
 export interface FileRoutesById {
@@ -97,6 +105,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/sync': typeof SyncRoute
   '/yield': typeof YieldRoute
+  '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/public/fabric-levels': typeof ApiPublicFabricLevelsRoute
 }
 export interface FileRouteTypes {
@@ -110,6 +119,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/sync'
     | '/yield'
+    | '/api/generate-image'
     | '/api/public/fabric-levels'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -121,6 +131,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/sync'
     | '/yield'
+    | '/api/generate-image'
     | '/api/public/fabric-levels'
   id:
     | '__root__'
@@ -132,6 +143,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/sync'
     | '/yield'
+    | '/api/generate-image'
     | '/api/public/fabric-levels'
   fileRoutesById: FileRoutesById
 }
@@ -144,6 +156,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   SyncRoute: typeof SyncRoute
   YieldRoute: typeof YieldRoute
+  ApiGenerateImageRoute: typeof ApiGenerateImageRoute
   ApiPublicFabricLevelsRoute: typeof ApiPublicFabricLevelsRoute
 }
 
@@ -205,6 +218,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof YieldRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/generate-image': {
+      id: '/api/generate-image'
+      path: '/api/generate-image'
+      fullPath: '/api/generate-image'
+      preLoaderRoute: typeof ApiGenerateImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/fabric-levels': {
       id: '/api/public/fabric-levels'
       path: '/api/public/fabric-levels'
@@ -224,6 +244,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   SyncRoute: SyncRoute,
   YieldRoute: YieldRoute,
+  ApiGenerateImageRoute: ApiGenerateImageRoute,
   ApiPublicFabricLevelsRoute: ApiPublicFabricLevelsRoute,
 }
 export const routeTree = rootRouteImport
