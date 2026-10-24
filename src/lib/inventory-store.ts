@@ -502,10 +502,12 @@ export function planDeductions(
     push(design.band_fabric_id, BRA_BAND_MAP[size] ?? 0, "Band fabric");
     push(design.foldover_elastic_id, BRA_FOLDOVER_MAP[band] ?? 0, "Foldover elastic");
     push(design.band_elastic_id, BRA_BAND_ELASTIC_MAP[band] ?? 0, "Band elastic");
-    push(30, BRA_HARDWARE.rings, "Rings");
-    push(31, BRA_HARDWARE.sliders, "Sliders");
-    push(32, BRA_HARDWARE.hooks, "Hooks");
-    push(33, BRA_HARDWARE.eyes, "Eyes");
+    if (cost.includeHardware) {
+      push(30, BRA_HARDWARE.rings, "Rings");
+      push(31, BRA_HARDWARE.sliders, "Sliders");
+      push(32, BRA_HARDWARE.hooks, "Hooks");
+      push(33, BRA_HARDWARE.eyes, "Eyes");
+    }
     push(byCategoryName("sticker_bra", size), 1, `Size sticker ${size}`);
   } else {
     const b = BRIEF_MAP[size];
@@ -518,9 +520,16 @@ export function planDeductions(
     push(byCategoryName("sticker_brief", size), 1, `Size sticker ${size}`);
   }
 
-  // Shared finishing items — driven by your cost settings
+  // Shared finishing items — driven by your cost settings. "Per order" items are
+  // deducted once per order, no matter how many pieces are in it.
   for (const i of cost.items) {
-    if (i.enabled) push(i.materialId, i.amount, i.label);
+    if (!i.enabled) continue;
+    if (i.per === "order") {
+      if (!i.materialId || !i.amount) continue;
+      out.push({ materialId: i.materialId, amount: i.amount, label: i.label });
+    } else {
+      push(i.materialId, i.amount, i.label);
+    }
   }
   return out;
 }
