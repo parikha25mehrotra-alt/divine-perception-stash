@@ -3,8 +3,13 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { AppShell, Panel } from "@/components/AppShell";
+import { supabase } from "@/integrations/supabase/client";
 import { streamImage } from "@/lib/stream-image";
 import { useAddBanner, useBannerLibrary, useDeleteBanner, useUpdateBanner } from "@/lib/inventory-store";
+
+function supabaseStorage() {
+  return supabase.storage.from("banner-images");
+}
 
 export const Route = createFileRoute("/banners")({
   head: () => ({
