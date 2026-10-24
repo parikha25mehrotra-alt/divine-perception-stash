@@ -521,7 +521,7 @@ export function planDeductions(
     }
     push(byCategoryName("sticker_bra", size), 1, `Size sticker ${size}`);
   } else {
-    const b = BRIEF_MAP[size];
+    const b = BRIEF_MAP[recipeSize("brief", size)];
     if (b) {
       push(design.main_fabric_id, b.main, "Main fabric");
       push(design.inner_fabric_id, b.inner, "Inner fabric");
