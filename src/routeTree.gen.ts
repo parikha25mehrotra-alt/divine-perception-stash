@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BannersRouteImport } from './routes/banners'
 import { Route as DesignsRouteImport } from './routes/designs'
 import { Route as MaterialsRouteImport } from './routes/materials'
 import { Route as OrdersRouteImport } from './routes/orders'
@@ -17,11 +18,17 @@ import { Route as PatternsRouteImport } from './routes/patterns'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SyncRouteImport } from './routes/sync'
 import { Route as YieldRouteImport } from './routes/yield'
+import { Route as ApiGenerateImageRouteImport } from './routes/api/generate-image'
 import { Route as ApiPublicFabricLevelsRouteImport } from './routes/api/public/fabric-levels'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BannersRoute = BannersRouteImport.update({
+  id: '/banners',
+  path: '/banners',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DesignsRoute = DesignsRouteImport.update({
@@ -59,6 +66,11 @@ const YieldRoute = YieldRouteImport.update({
   path: '/yield',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiGenerateImageRoute = ApiGenerateImageRouteImport.update({
+  id: '/api/generate-image',
+  path: '/api/generate-image',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicFabricLevelsRoute = ApiPublicFabricLevelsRouteImport.update({
   id: '/api/public/fabric-levels',
   path: '/api/public/fabric-levels',
@@ -67,6 +79,7 @@ const ApiPublicFabricLevelsRoute = ApiPublicFabricLevelsRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/banners': typeof BannersRoute
   '/designs': typeof DesignsRoute
   '/materials': typeof MaterialsRoute
   '/orders': typeof OrdersRoute
@@ -74,10 +87,12 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/sync': typeof SyncRoute
   '/yield': typeof YieldRoute
+  '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/public/fabric-levels': typeof ApiPublicFabricLevelsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/banners': typeof BannersRoute
   '/designs': typeof DesignsRoute
   '/materials': typeof MaterialsRoute
   '/orders': typeof OrdersRoute
@@ -85,11 +100,13 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/sync': typeof SyncRoute
   '/yield': typeof YieldRoute
+  '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/public/fabric-levels': typeof ApiPublicFabricLevelsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/banners': typeof BannersRoute
   '/designs': typeof DesignsRoute
   '/materials': typeof MaterialsRoute
   '/orders': typeof OrdersRoute
@@ -97,12 +114,14 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/sync': typeof SyncRoute
   '/yield': typeof YieldRoute
+  '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/public/fabric-levels': typeof ApiPublicFabricLevelsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/banners'
     | '/designs'
     | '/materials'
     | '/orders'
@@ -110,10 +129,12 @@ export interface FileRouteTypes {
     | '/settings'
     | '/sync'
     | '/yield'
+    | '/api/generate-image'
     | '/api/public/fabric-levels'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/banners'
     | '/designs'
     | '/materials'
     | '/orders'
@@ -121,10 +142,12 @@ export interface FileRouteTypes {
     | '/settings'
     | '/sync'
     | '/yield'
+    | '/api/generate-image'
     | '/api/public/fabric-levels'
   id:
     | '__root__'
     | '/'
+    | '/banners'
     | '/designs'
     | '/materials'
     | '/orders'
@@ -132,11 +155,13 @@ export interface FileRouteTypes {
     | '/settings'
     | '/sync'
     | '/yield'
+    | '/api/generate-image'
     | '/api/public/fabric-levels'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BannersRoute: typeof BannersRoute
   DesignsRoute: typeof DesignsRoute
   MaterialsRoute: typeof MaterialsRoute
   OrdersRoute: typeof OrdersRoute
@@ -144,6 +169,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   SyncRoute: typeof SyncRoute
   YieldRoute: typeof YieldRoute
+  ApiGenerateImageRoute: typeof ApiGenerateImageRoute
   ApiPublicFabricLevelsRoute: typeof ApiPublicFabricLevelsRoute
 }
 
@@ -154,6 +180,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/banners': {
+      id: '/banners'
+      path: '/banners'
+      fullPath: '/banners'
+      preLoaderRoute: typeof BannersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/designs': {
@@ -205,6 +238,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof YieldRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/generate-image': {
+      id: '/api/generate-image'
+      path: '/api/generate-image'
+      fullPath: '/api/generate-image'
+      preLoaderRoute: typeof ApiGenerateImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/fabric-levels': {
       id: '/api/public/fabric-levels'
       path: '/api/public/fabric-levels'
@@ -217,6 +257,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BannersRoute: BannersRoute,
   DesignsRoute: DesignsRoute,
   MaterialsRoute: MaterialsRoute,
   OrdersRoute: OrdersRoute,
@@ -224,6 +265,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   SyncRoute: SyncRoute,
   YieldRoute: YieldRoute,
+  ApiGenerateImageRoute: ApiGenerateImageRoute,
   ApiPublicFabricLevelsRoute: ApiPublicFabricLevelsRoute,
 }
 export const routeTree = rootRouteImport

@@ -478,6 +478,17 @@ export function useDeleteDesign() {
 
 export type Deduction = { materialId: number; amount: number; label: string };
 
+/** Your size lists use Indian brief numbers; the saved pattern charts use AU sizes. */
+const BRIEF_IN_TO_CHART: Record<string, string> = {
+  "2": "6", "4": "8", "6": "10", "8": "12", "10": "14", "12": "16",
+  "14": "18", "16": "20", "18": "22", "20": "24",
+};
+
+function recipeSize(productType: "bra" | "brief", size: string) {
+  if (productType !== "brief") return size;
+  return BRIEF_IN_TO_CHART[size] ?? size;
+}
+
 export function planDeductions(
   productType: "bra" | "brief",
   size: string,
@@ -502,13 +513,15 @@ export function planDeductions(
     push(design.band_fabric_id, BRA_BAND_MAP[size] ?? 0, "Band fabric");
     push(design.foldover_elastic_id, BRA_FOLDOVER_MAP[band] ?? 0, "Foldover elastic");
     push(design.band_elastic_id, BRA_BAND_ELASTIC_MAP[band] ?? 0, "Band elastic");
-    push(30, BRA_HARDWARE.rings, "Rings");
-    push(31, BRA_HARDWARE.sliders, "Sliders");
-    push(32, BRA_HARDWARE.hooks, "Hooks");
-    push(33, BRA_HARDWARE.eyes, "Eyes");
+    if (cost.includeHardware) {
+      push(30, BRA_HARDWARE.rings, "Rings");
+      push(31, BRA_HARDWARE.sliders, "Sliders");
+      push(32, BRA_HARDWARE.hooks, "Hooks");
+      push(33, BRA_HARDWARE.eyes, "Eyes");
+    }
     push(byCategoryName("sticker_bra", size), 1, `Size sticker ${size}`);
   } else {
-    const b = BRIEF_MAP[size];
+    const b = BRIEF_MAP[recipeSize("brief", size)];
     if (b) {
       push(design.main_fabric_id, b.main, "Main fabric");
       push(design.inner_fabric_id, b.inner, "Inner fabric");
@@ -518,9 +531,16 @@ export function planDeductions(
     push(byCategoryName("sticker_brief", size), 1, `Size sticker ${size}`);
   }
 
-  // Shared finishing items — driven by your cost settings
+  // Shared finishing items — driven by your cost settings. "Per order" items are
+  // deducted once per order, no matter how many pieces are in it.
   for (const i of cost.items) {
-    if (i.enabled) push(i.materialId, i.amount, i.label);
+    if (!i.enabled) continue;
+    if (i.per === "order") {
+      if (!i.materialId || !i.amount) continue;
+      out.push({ materialId: i.materialId, amount: i.amount, label: i.label });
+    } else {
+      push(i.materialId, i.amount, i.label);
+    }
   }
   return out;
 }
@@ -568,6 +588,112 @@ export function useRecordOrder() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["materials"] });
       qc.invalidateQueries({ queryKey: ["orders"] });
+    },
+  });
+}
+
+/* ── Banner library (stored in app_settings; files in the banner-images bucket) ─ */
+
+export type BannerItem = {
+  id: string;
+  path: string;
+  prompt: string;
+  createdAt: string;
+  inRotation: boolean;
+};
+
+export function useBannerLibrary() {
+  return useQuery({
+    queryKey: ["app_settings", "banner_library"],
+    queryFn: async (): Promise<BannerItem[]> => {
+      const { data, error } = await db
+        .from("app_settings")
+        .select("value")
+        .eq("key", "banner_library")
+        .maybeSingle();
+      if (error) throw error;
+      const list = (data?.value as { banners?: BannerItem[] } | null)?.banners;
+      return Array.isArray(list) ? list : [];
+    },
+  });
+}
+
+export function useAddBanner() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { blob: Blob; filename: string; prompt: string; contentType: string }) => {
+      const path = `user/${Date.now()}-${input.filename.replace(/[^\w.\-]+/g, "_")}`;
+      const { error: upErr } = await supabase.storage
+        .from("banner-images")
+        .upload(path, input.blob, { contentType: input.contentType, upsert: false });
+      if (upErr) throw upErr;
+      const item: BannerItem = {
+        id: crypto.randomUUID(),
+        path,
+        prompt: input.prompt,
+        createdAt: new Date().toISOString(),
+        inRotation: true,
+      };
+      const { data, error } = await db.from("app_settings").select("value").eq("key", "banner_library").maybeSingle();
+      if (error) throw error;
+      const list = (data?.value as { banners?: BannerItem[] } | null)?.banners ?? [];
+      const { error: saveErr } = await db
+        .from("app_settings")
+        .upsert({ key: "banner_library", value: { banners: [...list, item] } });
+      if (saveErr) throw saveErr;
+      return item;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["app_settings", "banner_library"] }),
+  });
+}
+
+export function useUpdateBanner() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, patch }: { id: string; patch: Partial<BannerItem> }) => {
+      const { data, error } = await db.from("app_settings").select("value").eq("key", "banner_library").maybeSingle();
+      if (error) throw error;
+      const list = ((data?.value as { banners?: BannerItem[] } | null)?.banners ?? []) as BannerItem[];
+      const next = list.map((b) => (b.id === id ? { ...b, ...patch } : b));
+      const { error: saveErr } = await db
+        .from("app_settings")
+        .upsert({ key: "banner_library", value: { banners: next } });
+      if (saveErr) throw saveErr;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["app_settings", "banner_library"] }),
+  });
+}
+
+export function useDeleteBanner() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data, error } = await db.from("app_settings").select("value").eq("key", "banner_library").maybeSingle();
+      if (error) throw error;
+      const list = ((data?.value as { banners?: BannerItem[] } | null)?.banners ?? []) as BannerItem[];
+      const item = list.find((b) => b.id === id);
+      if (!item) throw new Error("Banner not found");
+      const { error: rmErr } = await supabase.storage.from("banner-images").remove([item.path]);
+      if (rmErr) console.warn("storage remove failed", rmErr.message);
+      const { error: saveErr } = await db
+        .from("app_settings")
+        .upsert({ key: "banner_library", value: { banners: list.filter((b) => b.id !== id) } });
+      if (saveErr) throw saveErr;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["app_settings", "banner_library"] }),
+  });
+}
+
+/** A fresh signed URL for a stored banner (valid one week; re-fetched per session). */
+export function useBannerSignedUrl(path: string | null) {
+  return useQuery({
+    queryKey: ["banner_signed_url", path],
+    enabled: !!path,
+    staleTime: 1000 * 60 * 60,
+    queryFn: async (): Promise<string> => {
+      const { data, error } = await supabase.storage.from("banner-images").createSignedUrl(path!, 60 * 60 * 24 * 7);
+      if (error || !data?.signedUrl) throw error ?? new Error("Could not open the banner");
+      return data.signedUrl;
     },
   });
 }
