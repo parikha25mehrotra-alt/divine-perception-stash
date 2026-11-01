@@ -313,60 +313,6 @@ export function useSaveChartsSite() {
   });
 }
 
-/* ── Cost settings ───────────────────────────────────────────────────────── */
-
-export type CostItem = {
-  id: string;
-  label: string;
-  materialId: number | null;
-  amount: number;
-  per: "piece" | "order";
-  enabled: boolean;
-};
-
-export type CostSettings = {
-  includeHardware: boolean;
-  safetyBuffer: number;
-  items: CostItem[];
-};
-
-export const DEFAULT_COST_SETTINGS: CostSettings = {
-  includeHardware: true,
-  safetyBuffer: 5,
-  items: [
-    { id: "thread", label: "Thread", materialId: 25, amount: 0.5, per: "piece", enabled: true },
-    { id: "gold", label: "Gold bag", materialId: 38, amount: 1, per: "piece", enabled: true },
-    { id: "label", label: "Fabric label", materialId: 37, amount: 1, per: "piece", enabled: true },
-    { id: "outer", label: "Red bag or box", materialId: 39, amount: 1, per: "order", enabled: true },
-  ],
-};
-
-/** Accepts older saved settings (fixed fields) and turns them into the flexible list. */
-export function normalizeCostSettings(v: any): CostSettings {
-  if (!v) return DEFAULT_COST_SETTINGS;
-  if (Array.isArray(v.items)) return { ...DEFAULT_COST_SETTINGS, ...v };
-  const d = DEFAULT_COST_SETTINGS.items;
-  const old = (id: string, inc: string, amt: string, mat: string) => {
-    const base = d.find((i) => i.id === id)!;
-    return {
-      ...base,
-      enabled: v[inc] ?? base.enabled,
-      amount: v[amt] ?? base.amount,
-      materialId: v[mat] ?? base.materialId,
-    };
-  };
-  return {
-    includeHardware: v.includeHardware ?? true,
-    safetyBuffer: v.safetyBuffer ?? 5,
-    items: [
-      old("thread", "includeThread", "threadPerPiece", "threadMaterialId"),
-      old("gold", "includeGoldBag", "goldBagPerPiece", "goldBagMaterialId"),
-      old("label", "includeLabel", "labelPerPiece", "labelMaterialId"),
-      old("outer", "includeOuter", "outerPerOrder", "outerMaterialId"),
-    ],
-  };
-}
-
 export function useCostSettings() {
   return useQuery({
     queryKey: ["app_settings", "cost"],
