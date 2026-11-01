@@ -20,6 +20,7 @@ import { Route as SyncRouteImport } from './routes/sync'
 import { Route as YieldRouteImport } from './routes/yield'
 import { Route as ApiGenerateImageRouteImport } from './routes/api/generate-image'
 import { Route as ApiPublicFabricLevelsRouteImport } from './routes/api/public/fabric-levels'
+import { Route as ApiPublicOrdersRouteImport } from './routes/api/public/orders'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -76,6 +77,11 @@ const ApiPublicFabricLevelsRoute = ApiPublicFabricLevelsRouteImport.update({
   path: '/api/public/fabric-levels',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicOrdersRoute = ApiPublicOrdersRouteImport.update({
+  id: '/api/public/orders',
+  path: '/api/public/orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/yield': typeof YieldRoute
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/public/fabric-levels': typeof ApiPublicFabricLevelsRoute
+  '/api/public/orders': typeof ApiPublicOrdersRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -102,6 +109,7 @@ export interface FileRoutesByTo {
   '/yield': typeof YieldRoute
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/public/fabric-levels': typeof ApiPublicFabricLevelsRoute
+  '/api/public/orders': typeof ApiPublicOrdersRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -116,6 +124,7 @@ export interface FileRoutesById {
   '/yield': typeof YieldRoute
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/public/fabric-levels': typeof ApiPublicFabricLevelsRoute
+  '/api/public/orders': typeof ApiPublicOrdersRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -131,6 +140,7 @@ export interface FileRouteTypes {
     | '/yield'
     | '/api/generate-image'
     | '/api/public/fabric-levels'
+    | '/api/public/orders'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -144,6 +154,7 @@ export interface FileRouteTypes {
     | '/yield'
     | '/api/generate-image'
     | '/api/public/fabric-levels'
+    | '/api/public/orders'
   id:
     | '__root__'
     | '/'
@@ -157,6 +168,7 @@ export interface FileRouteTypes {
     | '/yield'
     | '/api/generate-image'
     | '/api/public/fabric-levels'
+    | '/api/public/orders'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -171,6 +183,7 @@ export interface RootRouteChildren {
   YieldRoute: typeof YieldRoute
   ApiGenerateImageRoute: typeof ApiGenerateImageRoute
   ApiPublicFabricLevelsRoute: typeof ApiPublicFabricLevelsRoute
+  ApiPublicOrdersRoute: typeof ApiPublicOrdersRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -252,6 +265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicFabricLevelsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/orders': {
+      id: '/api/public/orders'
+      path: '/api/public/orders'
+      fullPath: '/api/public/orders'
+      preLoaderRoute: typeof ApiPublicOrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -267,6 +287,7 @@ const rootRouteChildren: RootRouteChildren = {
   YieldRoute: YieldRoute,
   ApiGenerateImageRoute: ApiGenerateImageRoute,
   ApiPublicFabricLevelsRoute: ApiPublicFabricLevelsRoute,
+  ApiPublicOrdersRoute: ApiPublicOrdersRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

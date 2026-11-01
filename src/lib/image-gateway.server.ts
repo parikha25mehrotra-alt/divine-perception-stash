@@ -5,6 +5,14 @@ export type ImageConfig = {
   format: "openai" | "gemini-chat" | "generate-content" | "cloudflare-input";
 };
 
+// Lovable AI Gateway defaults for banner generation.
+export const imageSettings = {
+  baseURL: "https://ai.gateway.lovable.dev",
+  model: "openai/gpt-image-2.5-sunburst",
+  format: "openai" as const,
+};
+
+
 export function generateImage(config: ImageConfig, prompt: string, stream = true, signal?: AbortSignal) {
   let input: Record<string, unknown>;
   switch (config.format) {
