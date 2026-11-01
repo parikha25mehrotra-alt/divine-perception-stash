@@ -6,6 +6,7 @@ import {
   planDeductions,
 } from "./deductions";
 import type { CostSettings } from "./deductions";
+import { BRA_MAIN_MAP, BRIEF_MAP } from "./inventory-data";
 
 export { planDeductions, DEFAULT_COST_SETTINGS, normalizeCostSettings, recipeSize, BRIEF_IN_TO_CHART } from "./deductions";
 export type { Deduction, CostItem, CostSettings } from "./deductions";
