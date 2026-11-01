@@ -24,6 +24,7 @@ export type DesignRef = {
   inner_fabric_id: number | null;
   band_fabric_id: number | null;
   foldover_elastic_id: number | null;
+  band_elastic_id: number | null;
 };
 
 export type Deduction = { materialId: number; amount: number; label: string };
