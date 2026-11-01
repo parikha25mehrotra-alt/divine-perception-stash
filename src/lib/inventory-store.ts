@@ -1,14 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  BRA_MAIN_MAP,
-  BRA_BAND_MAP,
-  BRA_FOLDOVER_MAP,
-  BRA_BAND_ELASTIC_MAP,
-  BRIEF_MAP,
-  BRA_HARDWARE,
-  BRA_INNER_FACTOR,
-} from "./inventory-data";
+  DEFAULT_COST_SETTINGS,
+  normalizeCostSettings,
+  planDeductions,
+} from "./deductions";
+import type { CostSettings } from "./deductions";
+
+export { planDeductions, DEFAULT_COST_SETTINGS, normalizeCostSettings, recipeSize, BRIEF_IN_TO_CHART } from "./deductions";
+export type { Deduction, CostItem, CostSettings } from "./deductions";
 
 export type MaterialRow = {
   id: number;
