@@ -245,6 +245,7 @@ export type Database = {
           created_at: string
           design_id: number | null
           design_name: string
+          external_ref: string | null
           fabric_used: number
           id: string
           notes: string
@@ -257,6 +258,7 @@ export type Database = {
           created_at?: string
           design_id?: number | null
           design_name?: string
+          external_ref?: string | null
           fabric_used?: number
           id?: string
           notes?: string
@@ -269,6 +271,7 @@ export type Database = {
           created_at?: string
           design_id?: number | null
           design_name?: string
+          external_ref?: string | null
           fabric_used?: number
           id?: string
           notes?: string
