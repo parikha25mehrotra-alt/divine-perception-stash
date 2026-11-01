@@ -115,7 +115,13 @@ export function planDeductions(
     push(design.inner_fabric_id, Math.round(main * BRA_INNER_FACTOR), "Inner fabric");
     push(design.band_fabric_id, BRA_BAND_MAP[size] ?? 0, "Band fabric");
     push(design.foldover_elastic_id, BRA_FOLDOVER_MAP[band] ?? 0, "Foldover elastic");
-    push(design.band_fabric_id, 0, ""); // placeholder removed below
+    push(design.band_elastic_id, BRA_BAND_ELASTIC_MAP[band] ?? 0, "Band elastic");
+    if (cost.includeHardware) {
+      push(30, BRA_HARDWARE.rings, "Rings");
+      push(31, BRA_HARDWARE.sliders, "Sliders");
+      push(32, BRA_HARDWARE.hooks, "Hooks");
+      push(33, BRA_HARDWARE.eyes, "Eyes");
+    }
     push(byCategoryName("sticker_bra", size), 1, `Size sticker ${size}`);
   } else {
     const b = BRIEF_MAP[recipeSize("brief", size)];
