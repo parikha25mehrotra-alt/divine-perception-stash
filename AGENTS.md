@@ -8,3 +8,7 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Order-deduction logic lives in `src/lib/deductions.ts` (pure: size charts, cost settings, `planDeductions`). `inventory-store.ts` re-exports it for the UI; server routes import `deductions.ts` directly. Why: server routes must not import `inventory-store.ts`, which pulls the browser Supabase client.
+- Public server routes under `src/routes/api/public/` authenticate with the shared `FABRIC_SYNC_TOKEN` via the `X-Gateway-Auth-Token` header.

@@ -144,7 +144,7 @@ export const Route = createFileRoute("/api/public/orders")({
           results.push({ design: designName, size, quantity, ok: true, warnings });
         }
 
-        const failed = results.filter((r) => r.ok === false).length;
+        const failed = results.filter((r) => r["ok"] === false).length;
         return Response.json({ ok: failed === 0, results }, { headers: corsHeaders });
       },
     },
