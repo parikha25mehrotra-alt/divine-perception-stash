@@ -1,4 +1,5 @@
-- [ ] Update the app palette to misty hot pink, lavender, green, and blue.
-- [ ] Record the supplied finished bra and brief orders using the Indian size charts; resolve size 2 and unavailable design mappings before stock changes.
-- [ ] Add in-app banner image generation and a saved library for later rotation.
-- [ ] Receive order data from https://rose-inventory-garden.lovable.app (public webhook endpoint in this app).
+- [x] Update the app palette to misty hot pink, lavender, green, and blue.
+- [x] Add in-app banner image generation and a saved library for later rotation (saved banners join the home-page 4-day rotation).
+- [x] Receive order data from https://rose-inventory-garden.lovable.app (POST /api/public/orders, shared X-Gateway-Auth-Token, dedupes on order_id/external_id).
+- [ ] Record the supplied finished bra and brief orders using the Indian size charts; blocked on the Designer Breathable Brief chart having no chart size 6 (Indian size 2) — do not assume a substitute recipe.
+- [ ] Give Rose the endpoint details: POST to /api/public/orders with header X-Gateway-Auth-Token (same key as fabric sync) and body { "orders": [{ "design", "product_type", "size", "quantity", "order_id" }] }.
