@@ -1,9 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { AppShell, Panel, Stat } from "@/components/AppShell";
 import heroShop from "@/assets/hero-shop.jpg";
 import hero2 from "@/assets/hero-2.jpg";
 import hero3 from "@/assets/hero-3.jpg";
 import hero4 from "@/assets/hero-4.jpg";
+import {
+  useBannerLibrary,
+  useBannerSignedUrl,
+  type BannerItem,
+} from "@/lib/inventory-store";
 
 const BANNERS = [
   { src: hero2, alt: "Cartoon lingerie atelier with dress forms and fabric rolls", tag: "The Atelier" },
@@ -13,9 +19,10 @@ const BANNERS = [
 ];
 
 // Pick one banner per 4-day window so the image changes every 4 days.
-function bannerOfTheDay() {
-  const fourDayWindow = Math.floor(Date.now() / (4 * 24 * 60 * 60 * 1000));
-  return BANNERS[fourDayWindow % BANNERS.length]!;
+const FOUR_DAYS = 4 * 24 * 60 * 60 * 1000;
+const bannerWindow = Math.floor(Date.now() / FOUR_DAYS);
+function staticBanner() {
+  return BANNERS[bannerWindow % BANNERS.length]!;
 }
 import {
   SHELVES,
@@ -56,13 +63,26 @@ function Dashboard() {
   const { data: materials = [], isLoading } = useMaterials();
   const { data: designs = [] } = useDesigns();
   const { data: orders = [] } = useOrders();
+  const { data: library = [] } = useBannerLibrary();
 
   const lowItems = materials.filter(isLow);
   const value = stockValue(materials);
   const mainFabrics = materials.filter((m) => m.category === "main_fabric");
   const totalMainCm2 = mainFabrics.reduce((s, m) => s + Number(m.quantity), 0);
   const buildable = getDesignYield(totalMainCm2);
-  const banner = bannerOfTheDay();
+
+  // Saved banners in rotation join the 4-day cycle (client-side, after mount).
+  const rotating = library.filter((b) => b.inRotation);
+  const [savedBanner, setSavedBanner] = useState<BannerItem | null>(null);
+  useEffect(() => {
+    if (rotating.length === 0) {
+      setSavedBanner(null);
+      return;
+    }
+    setSavedBanner(rotating[bannerWindow % rotating.length] ?? null);
+  }, [rotating]);
+
+  const banner = savedBanner ? null : staticBanner();
 
   return (
     <AppShell>
