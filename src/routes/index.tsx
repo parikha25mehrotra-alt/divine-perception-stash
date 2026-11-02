@@ -88,18 +88,22 @@ function Dashboard() {
     <AppShell>
       <section className="relative mb-8 overflow-hidden rounded-[2rem] border-4 border-foreground shadow-pop">
         <div className="relative h-56 w-full sm:h-72">
-          <img
-            src={banner.src}
-            alt={banner.alt}
-            width={1536}
-            height={768}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
+          {savedBanner ? (
+            <SavedBannerImg banner={savedBanner} />
+          ) : (
+            <img
+              src={banner!.src}
+              alt={banner!.alt}
+              width={1536}
+              height={768}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          )}
         </div>
         <div className="absolute inset-0 bg-gradient-to-r from-foreground/80 via-foreground/40 to-transparent" />
         <div className="absolute inset-0 flex flex-col justify-center gap-2 p-6 sm:p-10">
           <span className="w-fit animate-wiggle rounded-full border-3 border-foreground bg-accent px-3 py-1 text-xs font-bold uppercase tracking-widest text-accent-foreground">
-            {banner.tag}
+            {savedBanner ? "Your banner library" : banner!.tag}
           </span>
           <h1 className="max-w-xl font-display text-3xl text-card sm:text-5xl">
             Every thread, ring &amp; ribbon in one magical place
@@ -240,4 +244,11 @@ function Dashboard() {
       </div>
     </AppShell>
   );
+}
+
+function SavedBannerImg({ banner }: { banner: BannerItem }) {
+  const { data: url, isError } = useBannerSignedUrl(banner.path);
+  if (isError) return <div className="absolute inset-0 h-full w-full bg-muted" />;
+  if (!url) return <div className="absolute inset-0 h-full w-full animate-pulse bg-muted" />;
+  return <img src={url} alt={banner.prompt.slice(0, 80)} className="absolute inset-0 h-full w-full object-cover" />;
 }
