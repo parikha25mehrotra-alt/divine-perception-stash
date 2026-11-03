@@ -16,6 +16,8 @@ type IncomingOrder = {
   channel?: string;
   notes?: string;
   order_date?: string;
+  /** completed (default) | partial (unfinished piece) | returned */
+  status?: string;
 };
 
 const DESIGN_ALIASES: Record<string, string> = {

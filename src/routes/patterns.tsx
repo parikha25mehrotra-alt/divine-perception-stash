@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
+
+import { PATTERN_SOURCE_URL, syncPatterns } from "@/lib/pattern-sync.functions";
 
 import { AppShell, Panel } from "@/components/AppShell";
 import {
@@ -48,6 +52,13 @@ function PatternsPage() {
   const [editId, setEditId] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
 
+  const runSync = useServerFn(syncPatterns);
+  const sync = useMutation({
+    mutationFn: () => runSync(),
+    onSuccess: (r) => toast.success(r.message),
+    onError: (e) => toast.error((e as Error).message),
+  });
+
   const bras = patterns.filter((p) => p.product_type === "bra");
   const briefs = patterns.filter((p) => p.product_type === "brief");
 
@@ -61,13 +72,29 @@ function PatternsPage() {
             pattern to a design on the Designs page. When your fabric charts site is ready, add its link below.
           </p>
         </div>
-        <button
-          onClick={() => setAdding((a) => !a)}
-          className="rounded-full border-4 border-foreground bg-primary px-4 py-2 font-display text-lg text-primary-foreground shadow-pop transition-transform hover:-translate-y-0.5"
-        >
-          {adding ? "Cancel" : "+ New pattern"}
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={() => sync.mutate()}
+            disabled={sync.isPending}
+            className="rounded-full border-4 border-foreground bg-secondary px-4 py-2 font-display text-lg shadow-pop transition-transform hover:-translate-y-0.5 disabled:opacity-50"
+          >
+            {sync.isPending ? "Syncing…" : "⤓ Sync charts"}
+          </button>
+          <button
+            onClick={() => setAdding((a) => !a)}
+            className="rounded-full border-4 border-foreground bg-primary px-4 py-2 font-display text-lg text-primary-foreground shadow-pop transition-transform hover:-translate-y-0.5"
+          >
+            {adding ? "Cancel" : "+ New pattern"}
+          </button>
+        </div>
       </div>
+      <p className="mb-6 max-w-xl text-xs text-muted-foreground">
+        “Sync charts” pulls every bra and brief pattern with its size-by-size area chart from{" "}
+        <a href={PATTERN_SOURCE_URL} target="_blank" rel="noreferrer" className="font-semibold underline">
+          Pattern Breath Master
+        </a>{" "}
+        — new patterns are added, saved patterns' fabric areas are refreshed (your elastic lengths are kept).
+      </p>
 
       <ChartsSiteCard />
 

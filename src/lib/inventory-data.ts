@@ -329,6 +329,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
 // This factor is used in cost calculations; bra inner doesn't include band area
 export const BRA_INNER_FACTOR = 0.9
 
+/** Every bra also uses closure fabric (hooks & eyes panel). */
+export const CLOSURE_FABRIC_BRA_CM2 = 200
+
 // ── Helper: get main fabric consumption for a SKU ────────────────────────────
 export function getMainFabricConsumption(productType: 'bra' | 'brief', size: string): number {
   if (productType === 'brief') return BRIEF_MAP[size]?.main ?? 0
@@ -340,6 +343,7 @@ export interface BraCostBreakdown {
   mainCm2: number; mainCost: number
   innerCm2: number; innerCost: number
   bandCm2: number; bandCost: number
+  closureCm2: number; closureCost: number
   foldoverCm: number; foldoverCost: number
   bandElasticCm: number; bandElasticCost: number
   hardwareCost: number
@@ -360,6 +364,7 @@ export function calcBraCostBreakdown(size: string, design: DesignConfig, materia
   const mainCm2 = BRA_MAIN_MAP[size] ?? 800
   const innerCm2 = Math.round(mainCm2 * BRA_INNER_FACTOR)
   const bandCm2 = BRA_BAND_MAP[size] ?? 280
+  const closureCm2 = CLOSURE_FABRIC_BRA_CM2
   const foldoverCm = BRA_FOLDOVER_MAP[band] ?? 110
   const bandElasticCm = BRA_BAND_ELASTIC_MAP[band] ?? 170
   const hardwareCost = BRA_HARDWARE.rings * mat(30) + BRA_HARDWARE.sliders * mat(31) +
@@ -367,10 +372,11 @@ export function calcBraCostBreakdown(size: string, design: DesignConfig, materia
   const mainCost = mainCm2 * mat(design.mainFabricId)
   const innerCost = innerCm2 * mat(design.innerFabricId)
   const bandCost = bandCm2 * mat(design.bandFabricId)
+  const closureCost = closureCm2 * mat(design.closureFabricId)
   const foldoverCost = foldoverCm * mat(design.foldoverElasticId)
   const bandElasticCost = bandElasticCm * mat(design.bandElasticId)
-  const total = mainCost + innerCost + bandCost + foldoverCost + bandElasticCost + hardwareCost
-  return { mainCm2, mainCost, innerCm2, innerCost, bandCm2, bandCost, foldoverCm, foldoverCost, bandElasticCm, bandElasticCost, hardwareCost, total }
+  const total = mainCost + innerCost + bandCost + closureCost + foldoverCost + bandElasticCost + hardwareCost
+  return { mainCm2, mainCost, innerCm2, innerCost, bandCm2, bandCost, closureCm2, closureCost, foldoverCm, foldoverCost, bandElasticCm, bandElasticCost, hardwareCost, total }
 }
 
 export function calcBriefCostBreakdown(size: string, design: DesignConfig, materials: Material[]): BriefCostBreakdown {

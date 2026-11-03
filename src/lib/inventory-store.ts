@@ -22,6 +22,7 @@ export type MaterialRow = {
   supplier_phone: string;
   cost_per_unit: number;
   is_undyed: boolean;
+  width_cm: number | null;
 };
 
 export type DesignRow = {
@@ -69,6 +70,7 @@ export type OrderRow = {
   channel: string;
   notes: string;
   fabric_used: number;
+  status: string;
 };
 
 export type SyncRow = {
@@ -101,7 +103,7 @@ export const SHELVES: {
     label: "Fabrics",
     emoji: "🧵",
     blurb: "Main, inner, closure and band fabrics",
-    categories: ["main_fabric", "inner_fabric", "closure_fabric", "band_fabric", "closure_band_fabric"],
+    categories: ["main_fabric", "inner_fabric", "closure_fabric", "band_fabric"],
   },
   {
     id: "elastics",
@@ -146,7 +148,6 @@ export const CATEGORY_LABELS: Record<string, string> = {
   inner_fabric: "Inner fabric",
   closure_fabric: "Closure fabric",
   band_fabric: "Band fabric",
-  closure_band_fabric: "Closure / band fabric",
   foldover_elastic: "Foldover elastic",
   band_elastic: "Band elastic",
   rings: "Rings",
@@ -196,6 +197,7 @@ export function useMaterials() {
         quantity: Number(m.quantity),
         low_stock_threshold: Number(m.low_stock_threshold),
         cost_per_unit: Number(m.cost_per_unit),
+        width_cm: m.width_cm == null ? null : Number(m.width_cm),
       }));
     },
   });
@@ -432,14 +434,22 @@ export function useRecordOrder() {
       channel: string;
       notes: string;
       materials: MaterialRow[];
+      /** Optional order status; defaults to a completed order. */
+      status?: "completed" | "partial" | "returned";
+      /** Set false when the materials were already deducted (finishing an unfinished piece). */
+      deduct?: boolean;
     }) => {
-      const deductions = planDeductions(
-        input.productType,
-        input.size,
-        input.quantity,
-        input.design,
-        input.materials,
-      );
+      const status = input.status ?? "completed";
+      const deductions =
+        input.deduct === false
+          ? []
+          : planDeductions(
+              input.productType,
+              input.size,
+              input.quantity,
+              input.design,
+              input.materials,
+            );
       for (const d of deductions) {
         const current = input.materials.find((m) => m.id === d.materialId);
         if (!current) continue;
@@ -458,6 +468,7 @@ export function useRecordOrder() {
         channel: input.channel,
         notes: input.notes,
         fabric_used: mainUsed,
+        status,
       });
       if (error) throw error;
     },
@@ -465,6 +476,18 @@ export function useRecordOrder() {
       qc.invalidateQueries({ queryKey: ["materials"] });
       qc.invalidateQueries({ queryKey: ["orders"] });
     },
+  });
+}
+
+/** Change an order's status (completed / partial / returned). */
+export function useUpdateOrder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, patch }: { id: string; patch: Partial<Pick<OrderRow, "status" | "notes">> }) => {
+      const { error } = await db.from("orders").update(patch).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
   });
 }
 
