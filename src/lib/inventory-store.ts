@@ -468,6 +468,7 @@ export function useRecordOrder() {
         channel: input.channel,
         notes: input.notes,
         fabric_used: mainUsed,
+        status,
       });
       if (error) throw error;
     },
@@ -475,6 +476,18 @@ export function useRecordOrder() {
       qc.invalidateQueries({ queryKey: ["materials"] });
       qc.invalidateQueries({ queryKey: ["orders"] });
     },
+  });
+}
+
+/** Change an order's status (completed / partial / returned). */
+export function useUpdateOrder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, patch }: { id: string; patch: Partial<Pick<OrderRow, "status" | "notes">> }) => {
+      const { error } = await db.from("orders").update(patch).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
   });
 }
 
