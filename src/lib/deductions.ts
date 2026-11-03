@@ -22,10 +22,14 @@ export type DesignRef = {
   name: string;
   main_fabric_id: number | null;
   inner_fabric_id: number | null;
+  closure_fabric_id: number | null;
   band_fabric_id: number | null;
   foldover_elastic_id: number | null;
   band_elastic_id: number | null;
 };
+
+/** Every bra also uses closure fabric (hooks & eyes panel). */
+export const CLOSURE_FABRIC_BRA_CM2 = 200;
 
 export type Deduction = { materialId: number; amount: number; label: string };
 
@@ -114,6 +118,7 @@ export function planDeductions(
     push(design.main_fabric_id, main, "Main fabric");
     push(design.inner_fabric_id, Math.round(main * BRA_INNER_FACTOR), "Inner fabric");
     push(design.band_fabric_id, BRA_BAND_MAP[size] ?? 0, "Band fabric");
+    push(design.closure_fabric_id, CLOSURE_FABRIC_BRA_CM2, "Closure fabric");
     push(design.foldover_elastic_id, BRA_FOLDOVER_MAP[band] ?? 0, "Foldover elastic");
     push(design.band_elastic_id, BRA_BAND_ELASTIC_MAP[band] ?? 0, "Band elastic");
     if (cost.includeHardware) {
