@@ -329,6 +329,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
 // This factor is used in cost calculations; bra inner doesn't include band area
 export const BRA_INNER_FACTOR = 0.9
 
+/** Every bra also uses closure fabric (hooks & eyes panel). */
+export const CLOSURE_FABRIC_BRA_CM2 = 200
+
 // ── Helper: get main fabric consumption for a SKU ────────────────────────────
 export function getMainFabricConsumption(productType: 'bra' | 'brief', size: string): number {
   if (productType === 'brief') return BRIEF_MAP[size]?.main ?? 0

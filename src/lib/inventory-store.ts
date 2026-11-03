@@ -22,6 +22,7 @@ export type MaterialRow = {
   supplier_phone: string;
   cost_per_unit: number;
   is_undyed: boolean;
+  width_cm: number | null;
 };
 
 export type DesignRow = {
@@ -101,7 +102,7 @@ export const SHELVES: {
     label: "Fabrics",
     emoji: "🧵",
     blurb: "Main, inner, closure and band fabrics",
-    categories: ["main_fabric", "inner_fabric", "closure_fabric", "band_fabric", "closure_band_fabric"],
+    categories: ["main_fabric", "inner_fabric", "closure_fabric", "band_fabric"],
   },
   {
     id: "elastics",
@@ -146,7 +147,6 @@ export const CATEGORY_LABELS: Record<string, string> = {
   inner_fabric: "Inner fabric",
   closure_fabric: "Closure fabric",
   band_fabric: "Band fabric",
-  closure_band_fabric: "Closure / band fabric",
   foldover_elastic: "Foldover elastic",
   band_elastic: "Band elastic",
   rings: "Rings",
@@ -196,6 +196,7 @@ export function useMaterials() {
         quantity: Number(m.quantity),
         low_stock_threshold: Number(m.low_stock_threshold),
         cost_per_unit: Number(m.cost_per_unit),
+        width_cm: m.width_cm == null ? null : Number(m.width_cm),
       }));
     },
   });
