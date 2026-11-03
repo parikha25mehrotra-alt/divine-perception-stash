@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
+
+import { PATTERN_SOURCE_URL, syncPatterns } from "@/lib/pattern-sync.functions";
 
 import { AppShell, Panel } from "@/components/AppShell";
 import {
