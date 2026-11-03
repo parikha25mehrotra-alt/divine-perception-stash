@@ -72,13 +72,29 @@ function PatternsPage() {
             pattern to a design on the Designs page. When your fabric charts site is ready, add its link below.
           </p>
         </div>
-        <button
-          onClick={() => setAdding((a) => !a)}
-          className="rounded-full border-4 border-foreground bg-primary px-4 py-2 font-display text-lg text-primary-foreground shadow-pop transition-transform hover:-translate-y-0.5"
-        >
-          {adding ? "Cancel" : "+ New pattern"}
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={() => sync.mutate()}
+            disabled={sync.isPending}
+            className="rounded-full border-4 border-foreground bg-secondary px-4 py-2 font-display text-lg shadow-pop transition-transform hover:-translate-y-0.5 disabled:opacity-50"
+          >
+            {sync.isPending ? "Syncing…" : "⤓ Sync charts"}
+          </button>
+          <button
+            onClick={() => setAdding((a) => !a)}
+            className="rounded-full border-4 border-foreground bg-primary px-4 py-2 font-display text-lg text-primary-foreground shadow-pop transition-transform hover:-translate-y-0.5"
+          >
+            {adding ? "Cancel" : "+ New pattern"}
+          </button>
+        </div>
       </div>
+      <p className="mb-6 max-w-xl text-xs text-muted-foreground">
+        “Sync charts” pulls every bra and brief pattern with its size-by-size area chart from{" "}
+        <a href={PATTERN_SOURCE_URL} target="_blank" rel="noreferrer" className="font-semibold underline">
+          Pattern Breath Master
+        </a>{" "}
+        — new patterns are added, saved patterns' fabric areas are refreshed (your elastic lengths are kept).
+      </p>
 
       <ChartsSiteCard />
 
