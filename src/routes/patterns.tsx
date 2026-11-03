@@ -52,6 +52,13 @@ function PatternsPage() {
   const [editId, setEditId] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
 
+  const runSync = useServerFn(syncPatterns);
+  const sync = useMutation({
+    mutationFn: () => runSync(),
+    onSuccess: (r) => toast.success(r.message),
+    onError: (e) => toast.error((e as Error).message),
+  });
+
   const bras = patterns.filter((p) => p.product_type === "bra");
   const briefs = patterns.filter((p) => p.product_type === "brief");
 
