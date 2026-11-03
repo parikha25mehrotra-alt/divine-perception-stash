@@ -208,6 +208,7 @@ export type Database = {
           supplier_phone: string
           unit: string
           updated_at: string
+          width_cm: number | null
         }
         Insert: {
           category: string
@@ -222,6 +223,7 @@ export type Database = {
           supplier_phone?: string
           unit?: string
           updated_at?: string
+          width_cm?: number | null
         }
         Update: {
           category?: string
@@ -236,6 +238,7 @@ export type Database = {
           supplier_phone?: string
           unit?: string
           updated_at?: string
+          width_cm?: number | null
         }
         Relationships: []
       }
@@ -252,6 +255,7 @@ export type Database = {
           product_type: string
           quantity: number
           size: string
+          status: string
         }
         Insert: {
           channel?: string
@@ -265,6 +269,7 @@ export type Database = {
           product_type: string
           quantity?: number
           size: string
+          status?: string
         }
         Update: {
           channel?: string
@@ -278,6 +283,7 @@ export type Database = {
           product_type?: string
           quantity?: number
           size?: string
+          status?: string
         }
         Relationships: []
       }

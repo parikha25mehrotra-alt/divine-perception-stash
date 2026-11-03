@@ -8,6 +8,13 @@
       "when": 1793513731566,
       "tag": "0000_add_orders_external_ref",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793727857369,
+      "tag": "0001_fabric_widths_and_order_status",
+      "breakpoints": true
     }
   ]
 }
