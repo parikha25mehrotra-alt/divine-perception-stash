@@ -70,6 +70,7 @@ export type OrderRow = {
   channel: string;
   notes: string;
   fabric_used: number;
+  status: string;
 };
 
 export type SyncRow = {
@@ -433,14 +434,22 @@ export function useRecordOrder() {
       channel: string;
       notes: string;
       materials: MaterialRow[];
+      /** Optional order status; defaults to a completed order. */
+      status?: "completed" | "partial" | "returned";
+      /** Set false when the materials were already deducted (finishing an unfinished piece). */
+      deduct?: boolean;
     }) => {
-      const deductions = planDeductions(
-        input.productType,
-        input.size,
-        input.quantity,
-        input.design,
-        input.materials,
-      );
+      const status = input.status ?? "completed";
+      const deductions =
+        input.deduct === false
+          ? []
+          : planDeductions(
+              input.productType,
+              input.size,
+              input.quantity,
+              input.design,
+              input.materials,
+            );
       for (const d of deductions) {
         const current = input.materials.find((m) => m.id === d.materialId);
         if (!current) continue;
