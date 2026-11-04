@@ -365,6 +365,98 @@ function ListRow({
   );
 }
 
+/* ── Buy more stock: fabrics by length in metres, others by count ───────── */
+
+function RestockButton({ m, onSave }: { m: MaterialRow; onSave: (patch: Partial<MaterialRow>) => void }) {
+  const [open, setOpen] = useState(false);
+  const isFabric = m.unit === "cm2";
+  const [width, setWidth] = useState(m.width_cm == null ? "" : String(m.width_cm));
+  const [amount, setAmount] = useState("");
+  const [price, setPrice] = useState("");
+
+  const w = Number(width) || 0;
+  const amt = Number(amount) || 0;
+  // Fabric rolls are bought as length: cm² = width(cm) × length(cm).
+  const add = isFabric ? w * amt * 100 : amt;
+  const newQty = Number(m.quantity) + add;
+  const cpu =
+    add > 0 && Number(price) > 0
+      ? (Number(m.quantity) * Number(m.cost_per_unit) + Number(price)) / newQty
+      : Number(m.cost_per_unit);
+
+  if (!open) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className="rounded-full border-3 border-foreground bg-accent px-2 py-1 text-xs font-bold"
+      >
+        🛒 Stock
+      </button>
+    );
+  }
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1 rounded-full border-3 border-foreground bg-card px-2 py-1 text-xs">
+      {isFabric ? (
+        <>
+          <input
+            value={width}
+            onChange={(e) => setWidth(e.target.value)}
+            inputMode="decimal"
+            placeholder="width cm"
+            aria-label={`Roll width of ${m.name} in cm`}
+            className="w-20 rounded border-2 border-foreground bg-card px-1 py-0.5"
+          />
+          <span>×</span>
+          <input
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            inputMode="decimal"
+            placeholder="length m"
+            aria-label={`Metres of ${m.name} bought`}
+            className="w-20 rounded border-2 border-foreground bg-card px-1 py-0.5"
+          />
+        </>
+      ) : (
+        <input
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          inputMode="decimal"
+          placeholder={`add ${UNIT_LABEL[m.unit] ?? m.unit}`}
+          aria-label={`Units of ${m.name} bought`}
+          className="w-20 rounded border-2 border-foreground bg-card px-1 py-0.5"
+        />
+      )}
+      <input
+        value={price}
+        onChange={(e) => setPrice(e.target.value)}
+        inputMode="decimal"
+        placeholder="₹ paid"
+        aria-label={`Total paid for ${m.name}`}
+        className="w-16 rounded border-2 border-foreground bg-card px-1 py-0.5"
+      />
+      <button
+        disabled={!(add > 0)}
+        onClick={() => {
+          onSave({
+            quantity: newQty,
+            cost_per_unit: cpu,
+            ...(isFabric && w > 0 ? { width_cm: w } : {}),
+          });
+          setOpen(false);
+          setAmount("");
+          setPrice("");
+        }}
+        className="rounded-full bg-primary px-2 py-0.5 font-bold text-primary-foreground disabled:opacity-40"
+      >
+        +{add > 0 ? Math.round(add).toLocaleString() : "…"} {UNIT_LABEL[m.unit] ?? m.unit}
+      </button>
+      <button onClick={() => setOpen(false)} className="font-bold">
+        ✕
+      </button>
+    </span>
+  );
+}
+
 /* ── Dye undyed fabric into a colour ─────────────────────────────────────── */
 
 function DyeButton({ from }: { from: MaterialRow }) {
@@ -455,6 +547,7 @@ function AddMaterialForm({
   const [supplier, setSupplier] = useState("");
   const [phone, setPhone] = useState("");
   const [undyed, setUndyed] = useState(false);
+  const [width, setWidth] = useState("");
   const field = "w-full rounded-xl border-3 border-foreground bg-card px-3 py-2";
 
   const isNew = category === "__new";
@@ -504,6 +597,12 @@ function AddMaterialForm({
           <span className="opacity-70">Cost per unit</span>
           <input value={cost} onChange={(e) => setCost(e.target.value)} inputMode="decimal" className={field} />
         </label>
+        {unit === "cm2" ? (
+          <label className="space-y-1 text-sm font-semibold">
+            <span className="opacity-70">Roll width (cm)</span>
+            <input value={width} onChange={(e) => setWidth(e.target.value)} inputMode="decimal" className={field} placeholder="e.g. 150 — lets you add stock in metres later" />
+          </label>
+        ) : null}
         <label className="space-y-1 text-sm font-semibold">
           <span className="opacity-70">Supplier</span>
           <input value={supplier} onChange={(e) => setSupplier(e.target.value)} className={field} />
@@ -531,6 +630,7 @@ function AddMaterialForm({
               supplier_name: supplier,
               supplier_phone: phone,
               is_undyed: undyed,
+              width_cm: unit === "cm2" && width.trim() !== "" ? Number(width) || null : null,
             })
           }
           className="rounded-full border-4 border-foreground bg-primary px-4 py-2 font-bold text-primary-foreground shadow-pop-sm disabled:opacity-40"
