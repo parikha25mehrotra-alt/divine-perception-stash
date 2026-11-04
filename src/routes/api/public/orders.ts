@@ -60,7 +60,7 @@ export const Route = createFileRoute("/api/public/orders")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
         const [{ data: designs }, { data: materials }, { data: settingsRow }] = await Promise.all([
-          supabaseAdmin.from("designs").select("id, name, main_fabric_id, inner_fabric_id, band_fabric_id, foldover_elastic_id, band_elastic_id, active"),
+          supabaseAdmin.from("designs").select("id, name, main_fabric_id, inner_fabric_id, closure_fabric_id, band_fabric_id, foldover_elastic_id, band_elastic_id, active"),
           supabaseAdmin.from("materials").select("id, name, category, quantity"),
           supabaseAdmin.from("app_settings").select("value").eq("key", "cost").maybeSingle(),
         ]);
@@ -75,6 +75,9 @@ export const Route = createFileRoute("/api/public/orders")({
           const size = (o.size ?? "").trim();
           const quantity = Math.floor(Number(o.quantity));
           const externalRef = (o.order_id ?? o.external_id ?? "").toString().slice(0, 200) || null;
+          const status = ["completed", "partial", "returned"].includes((o.status ?? "").toLowerCase())
+            ? (o.status as string).toLowerCase()
+            : "completed";
 
           const fail = (error: string) => {
             results.push({ design: designName, size, quantity, ok: false, error });
@@ -105,13 +108,15 @@ export const Route = createFileRoute("/api/public/orders")({
             }
           }
 
-          const deductions = planDeductions(productType, size, quantity, design as never, materialList as never, cost);
+          // Returned pieces come back to stock — nothing was consumed.
+          // Partial/unfinished pieces already used their materials.
+          const deductions = status === "returned" ? [] : planDeductions(productType, size, quantity, design as never, materialList as never, cost);
           const recipeResolved = recipeSize(productType, size);
           const warnings: string[] = [];
           if (productType === "brief" && recipeResolved === size && BRIEF_SIZE_UNKNOWN(size)) {
             warnings.push(`Brief size ${size} has no chart recipe yet — only finishing items were deducted`);
           }
-          if (!deductions.some((d) => d.label === "Main fabric")) {
+          if (status !== "returned" && !deductions.some((d) => d.label === "Main fabric")) {
             warnings.push("No main fabric deduction matched this size — check the pattern area chart");
           }
 
@@ -135,9 +140,12 @@ export const Route = createFileRoute("/api/public/orders")({
             size,
             quantity,
             channel: (o.channel ?? "rose").slice(0, 100),
-            notes,
+            notes: [o.notes ?? "", "via Rose Inventory Garden", status !== "completed" ? `status: ${status}` : "", ...warnings]
+              .filter(Boolean)
+              .join(" · "),
             fabric_used: deductions.find((d) => d.label === "Main fabric")?.amount ?? 0,
             external_ref: externalRef,
+            status,
           });
           if (insertError) {
             fail(`Order record failed: ${insertError.message}`);

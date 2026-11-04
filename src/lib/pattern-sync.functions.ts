@@ -99,11 +99,12 @@ export const syncPatterns = createServerFn({ method: "POST" })
         for (const [key, row] of Object.entries(p.chart)) {
           const keepKey = p.product_type === "brief" ? String(Number(key) + 2) : key;
           const keep = old[keepKey] ?? {};
-          merged[key] = {
-            ...row,
-            foldover: keep.foldover ?? row.foldover,
-            band_elastic: keep.band_elastic ?? row.band_elastic,
-          };
+          const entry: Record<string, number> = { ...row };
+          const keepFoldover = keep["foldover"] ?? row["foldover"];
+          const keepBandElastic = keep["band_elastic"] ?? row["band_elastic"];
+          if (keepFoldover != null) entry["foldover"] = keepFoldover;
+          if (keepBandElastic != null) entry["band_elastic"] = keepBandElastic;
+          merged[key] = entry;
         }
         const { error } = await context.supabase
           .from("patterns")

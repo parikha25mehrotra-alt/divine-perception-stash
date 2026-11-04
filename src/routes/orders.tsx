@@ -10,6 +10,7 @@ import {
   useMaterials,
   useOrders,
   useRecordOrder,
+  useUpdateOrder,
 } from "@/lib/inventory-store";
 import { BRA_SIZES, BRIEF_SIZES, calcMaterialCost } from "@/lib/inventory-data";
 import { toLegacy, toLegacyMaterials } from "./designs";
@@ -36,6 +37,7 @@ function OrdersPage() {
   const { data: materials = [] } = useMaterials();
   const { data: orders = [] } = useOrders();
   const record = useRecordOrder();
+  const updateOrder = useUpdateOrder();
 
   const [designId, setDesignId] = useState<number | null>(null);
   const [productType, setProductType] = useState<"bra" | "brief">("bra");
@@ -43,10 +45,13 @@ function OrdersPage() {
   const [quantity, setQuantity] = useState(1);
   const [channel, setChannel] = useState("Website");
   const [notes, setNotes] = useState("");
+  const [finishingUnfinished, setFinishingUnfinished] = useState(false);
 
   const design = designs.find((d) => d.id === designId) ?? designs[0];
   const sizes = productType === "bra" ? BRA_SIZES : BRIEF_SIZES;
   const chosenSize = sizes.includes(size) ? size : (sizes[0] as string);
+  const unfinished = orders.filter((o) => o.status === "partial");
+  const unfinishedForDesign = unfinished.filter((o) => o.design_id === design?.id);
 
   const deductions =
     design && materials.length
@@ -126,6 +131,18 @@ function OrdersPage() {
                 />
               </label>
             </div>
+            {(() => {
+              const made = [
+                ...new Set(
+                  orders
+                    .filter((o) => o.design_id === design?.id && o.product_type === productType && o.status !== "returned")
+                    .map((o) => o.size),
+                ),
+              ];
+              return made.length ? (
+                <p className="text-xs text-muted-foreground">Already made for this design: {made.join(", ")}</p>
+              ) : null;
+            })()}
 
             <label className="space-y-1">
               <span className="opacity-70">Where from</span>
@@ -145,12 +162,30 @@ function OrdersPage() {
               />
             </label>
 
+            <label className="flex cursor-pointer items-center gap-2 rounded-xl border-3 border-foreground bg-background px-3 py-2 font-semibold">
+              <input
+                type="checkbox"
+                checked={finishingUnfinished}
+                onChange={(e) => setFinishingUnfinished(e.target.checked)}
+              />
+              Finishing an unfinished piece (fabric was already deducted)
+            </label>
+
             <button
               disabled={!design || record.isPending}
               onClick={() =>
                 design &&
                 record.mutate(
-                  { design, productType, size: chosenSize, quantity, channel, notes, materials },
+                  {
+                    design,
+                    productType,
+                    size: chosenSize,
+                    quantity,
+                    channel,
+                    notes: finishingUnfinished && !notes ? "Picked up an unfinished piece" : notes,
+                    materials,
+                    deduct: !finishingUnfinished,
+                  },
                   {
                     onSuccess: () => toast.success("Order recorded and stock updated"),
                     onError: (e: unknown) => toast.error(String((e as Error).message ?? e)),
@@ -162,6 +197,44 @@ function OrdersPage() {
               {record.isPending ? "Saving…" : "Record & deduct"}
             </button>
           </div>
+        </Panel>
+
+        <Panel title="Unfinished pieces" emoji="🧵">
+          {unfinished.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nothing half-made right now.</p>
+          ) : (
+            <ul className="space-y-2 text-sm">
+              {unfinished.map((o) => (
+                <li
+                  key={o.id}
+                  className="flex flex-wrap items-center gap-2 rounded-xl border-3 border-foreground bg-background px-3 py-2"
+                >
+                  <span className="font-semibold">{o.design_name}</span>
+                  <span className="capitalize">
+                    {o.product_type} {o.size} × {o.quantity}
+                  </span>
+                  <button
+                    onClick={() => {
+                      const d = designs.find((x) => x.id === o.design_id);
+                      if (d) setDesignId(d.id);
+                      setProductType(o.product_type === "brief" ? "brief" : "bra");
+                      setSize(o.size);
+                      setFinishingUnfinished(true);
+                      toast.info("Size picked — tick ‘finishing an unfinished piece’ is already on");
+                    }}
+                    className="ml-auto rounded-full border-3 border-foreground bg-secondary px-3 py-1 text-xs font-bold"
+                  >
+                    Use this
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {unfinishedForDesign.length > 0 ? null : (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Pieces marked “partial” (from Rose or edited here) show up so you can pick them back up.
+            </p>
+          )}
         </Panel>
 
         <Panel title="What this uses" emoji="🔍">
@@ -207,6 +280,7 @@ function OrdersPage() {
                   <th>Piece</th>
                   <th>Qty</th>
                   <th>From</th>
+                  <th>Status</th>
                   <th>Main fabric used</th>
                 </tr>
               </thead>
@@ -220,6 +294,22 @@ function OrdersPage() {
                     </td>
                     <td>{o.quantity}</td>
                     <td>{o.channel}</td>
+                    <td>
+                      <select
+                        value={o.status ?? "completed"}
+                        onChange={(e) =>
+                          updateOrder.mutate(
+                            { id: o.id, patch: { status: e.target.value } },
+                            { onSuccess: () => toast.success("Status updated") },
+                          )
+                        }
+                        className="rounded-lg border-3 border-foreground bg-card px-1 py-0.5 text-xs font-semibold"
+                      >
+                        <option value="completed">✓ completed</option>
+                        <option value="partial">🧵 partial</option>
+                        <option value="returned">↩ returned</option>
+                      </select>
+                    </td>
                     <td>{Number(o.fabric_used).toLocaleString()} cm²</td>
                   </tr>
                 ))}

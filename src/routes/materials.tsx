@@ -259,6 +259,7 @@ function MaterialList({
             <th className="py-2 pr-2">Material</th>
             <th className="py-2 pr-2">Type</th>
             <th className="py-2 pr-2">In stock</th>
+            <th className="py-2 pr-2">Width</th>
             <th className="py-2 pr-2">Alert at</th>
             <th className="py-2 pr-2">Cost/unit</th>
             <th className="py-2 pr-2">Value</th>
@@ -285,12 +286,16 @@ function ListRow({
   onDelete: (m: MaterialRow) => void;
 }) {
   const [qty, setQty] = useState(String(m.quantity));
+  const [width, setWidth] = useState(m.width_cm == null ? "" : String(m.width_cm));
   const [threshold, setThreshold] = useState(String(m.low_stock_threshold));
   const [cost, setCost] = useState(String(m.cost_per_unit));
+  const isFabric = m.unit === "cm2";
+  const widthNum = isFabric && width.trim() !== "" ? Number(width) : null;
   const dirty =
     Number(qty) !== Number(m.quantity) ||
     Number(threshold) !== Number(m.low_stock_threshold) ||
-    Number(cost) !== Number(m.cost_per_unit);
+    Number(cost) !== Number(m.cost_per_unit) ||
+    (isFabric && ((m.width_cm ?? null) !== widthNum || (widthNum === null && m.width_cm != null)));
   const low = isLow(m);
   const cell = "w-24 rounded-lg border-3 border-foreground bg-card px-2 py-1";
 
@@ -308,6 +313,20 @@ function ListRow({
         <span className="ml-1 text-xs text-muted-foreground">{UNIT_LABEL[m.unit] ?? m.unit}</span>
       </td>
       <td className="py-2 pr-2">
+        {isFabric ? (
+          <input
+            value={width}
+            onChange={(e) => setWidth(e.target.value)}
+            inputMode="decimal"
+            placeholder="—"
+            aria-label={`Roll width of ${m.name} in cm`}
+            className={`${cell} w-16`}
+          />
+        ) : (
+          <span className="text-xs text-muted-foreground">—</span>
+        )}
+      </td>
+      <td className="py-2 pr-2">
         <input value={threshold} onChange={(e) => setThreshold(e.target.value)} inputMode="decimal" className={cell} />
       </td>
       <td className="py-2 pr-2">
@@ -322,12 +341,17 @@ function ListRow({
               quantity: Number(qty) || 0,
               low_stock_threshold: Number(threshold) || 0,
               cost_per_unit: Number(cost) || 0,
+              ...(isFabric ? { width_cm: widthNum } : {}),
             })
           }
           className="rounded-full border-3 border-foreground bg-primary px-3 py-1 text-xs font-bold text-primary-foreground disabled:opacity-40"
         >
           Save
         </button>
+        <RestockButton
+          m={m}
+          onSave={(patch) => onSave(m, patch)}
+        />
         {m.is_undyed ? <DyeButton from={m} /> : null}
         <button
           onClick={() => onDelete(m)}
@@ -338,6 +362,98 @@ function ListRow({
         </button>
       </td>
     </tr>
+  );
+}
+
+/* ── Buy more stock: fabrics by length in metres, others by count ───────── */
+
+function RestockButton({ m, onSave }: { m: MaterialRow; onSave: (patch: Partial<MaterialRow>) => void }) {
+  const [open, setOpen] = useState(false);
+  const isFabric = m.unit === "cm2";
+  const [width, setWidth] = useState(m.width_cm == null ? "" : String(m.width_cm));
+  const [amount, setAmount] = useState("");
+  const [price, setPrice] = useState("");
+
+  const w = Number(width) || 0;
+  const amt = Number(amount) || 0;
+  // Fabric rolls are bought as length: cm² = width(cm) × length(cm).
+  const add = isFabric ? w * amt * 100 : amt;
+  const newQty = Number(m.quantity) + add;
+  const cpu =
+    add > 0 && Number(price) > 0
+      ? (Number(m.quantity) * Number(m.cost_per_unit) + Number(price)) / newQty
+      : Number(m.cost_per_unit);
+
+  if (!open) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className="rounded-full border-3 border-foreground bg-accent px-2 py-1 text-xs font-bold"
+      >
+        🛒 Stock
+      </button>
+    );
+  }
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1 rounded-full border-3 border-foreground bg-card px-2 py-1 text-xs">
+      {isFabric ? (
+        <>
+          <input
+            value={width}
+            onChange={(e) => setWidth(e.target.value)}
+            inputMode="decimal"
+            placeholder="width cm"
+            aria-label={`Roll width of ${m.name} in cm`}
+            className="w-20 rounded border-2 border-foreground bg-card px-1 py-0.5"
+          />
+          <span>×</span>
+          <input
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            inputMode="decimal"
+            placeholder="length m"
+            aria-label={`Metres of ${m.name} bought`}
+            className="w-20 rounded border-2 border-foreground bg-card px-1 py-0.5"
+          />
+        </>
+      ) : (
+        <input
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          inputMode="decimal"
+          placeholder={`add ${UNIT_LABEL[m.unit] ?? m.unit}`}
+          aria-label={`Units of ${m.name} bought`}
+          className="w-20 rounded border-2 border-foreground bg-card px-1 py-0.5"
+        />
+      )}
+      <input
+        value={price}
+        onChange={(e) => setPrice(e.target.value)}
+        inputMode="decimal"
+        placeholder="₹ paid"
+        aria-label={`Total paid for ${m.name}`}
+        className="w-16 rounded border-2 border-foreground bg-card px-1 py-0.5"
+      />
+      <button
+        disabled={!(add > 0)}
+        onClick={() => {
+          onSave({
+            quantity: newQty,
+            cost_per_unit: cpu,
+            ...(isFabric && w > 0 ? { width_cm: w } : {}),
+          });
+          setOpen(false);
+          setAmount("");
+          setPrice("");
+        }}
+        className="rounded-full bg-primary px-2 py-0.5 font-bold text-primary-foreground disabled:opacity-40"
+      >
+        +{add > 0 ? Math.round(add).toLocaleString() : "…"} {UNIT_LABEL[m.unit] ?? m.unit}
+      </button>
+      <button onClick={() => setOpen(false)} className="font-bold">
+        ✕
+      </button>
+    </span>
   );
 }
 
@@ -431,6 +547,7 @@ function AddMaterialForm({
   const [supplier, setSupplier] = useState("");
   const [phone, setPhone] = useState("");
   const [undyed, setUndyed] = useState(false);
+  const [width, setWidth] = useState("");
   const field = "w-full rounded-xl border-3 border-foreground bg-card px-3 py-2";
 
   const isNew = category === "__new";
@@ -480,6 +597,12 @@ function AddMaterialForm({
           <span className="opacity-70">Cost per unit</span>
           <input value={cost} onChange={(e) => setCost(e.target.value)} inputMode="decimal" className={field} />
         </label>
+        {unit === "cm2" ? (
+          <label className="space-y-1 text-sm font-semibold">
+            <span className="opacity-70">Roll width (cm)</span>
+            <input value={width} onChange={(e) => setWidth(e.target.value)} inputMode="decimal" className={field} placeholder="e.g. 150 — lets you add stock in metres later" />
+          </label>
+        ) : null}
         <label className="space-y-1 text-sm font-semibold">
           <span className="opacity-70">Supplier</span>
           <input value={supplier} onChange={(e) => setSupplier(e.target.value)} className={field} />
@@ -507,6 +630,7 @@ function AddMaterialForm({
               supplier_name: supplier,
               supplier_phone: phone,
               is_undyed: undyed,
+              width_cm: unit === "cm2" && width.trim() !== "" ? Number(width) || null : null,
             })
           }
           className="rounded-full border-4 border-foreground bg-primary px-4 py-2 font-bold text-primary-foreground shadow-pop-sm disabled:opacity-40"
@@ -537,6 +661,9 @@ function MaterialCard({
   const [name, setName] = useState(material.name);
   const [category, setCategory] = useState(material.category);
   const [qty, setQty] = useState(String(material.quantity));
+  const isFabric = material.unit === "cm2";
+  const [width, setWidth] = useState(material.width_cm == null ? "" : String(material.width_cm));
+  const widthNum = isFabric && width.trim() !== "" ? Number(width) : null;
   const [threshold, setThreshold] = useState(String(material.low_stock_threshold));
   const [cost, setCost] = useState(String(material.cost_per_unit));
   const [supplier, setSupplier] = useState(material.supplier_name);
@@ -548,7 +675,8 @@ function MaterialCard({
     phone !== material.supplier_phone ||
     Number(qty) !== Number(material.quantity) ||
     Number(threshold) !== Number(material.low_stock_threshold) ||
-    Number(cost) !== Number(material.cost_per_unit);
+    Number(cost) !== Number(material.cost_per_unit) ||
+    (isFabric && (material.width_cm ?? null) !== widthNum);
   const low = isLow(material);
   const input = "w-full rounded-lg border-3 border-foreground bg-card px-2 py-1";
 
@@ -584,6 +712,12 @@ function MaterialCard({
           <span className="block opacity-70">Cost / unit</span>
           <input value={cost} onChange={(e) => setCost(e.target.value)} inputMode="decimal" className={input} />
         </label>
+        {isFabric ? (
+          <label className="space-y-1">
+            <span className="block opacity-70">Roll width (cm)</span>
+            <input value={width} onChange={(e) => setWidth(e.target.value)} inputMode="decimal" className={input} />
+          </label>
+        ) : null}
         <label className="col-span-3 space-y-1">
           <span className="block opacity-70">Type</span>
           <select value={category} onChange={(e) => setCategory(e.target.value)} className={input}>
@@ -609,6 +743,7 @@ function MaterialCard({
           Value {money(Number(material.quantity) * Number(material.cost_per_unit))}
         </span>
         <div className="flex gap-2">
+          <RestockButton m={material} onSave={(patch) => onSave(patch)} />
           <button onClick={onDelete} className="rounded-full border-3 border-foreground bg-card px-3 py-1 font-bold">
             Delete
           </button>
@@ -623,6 +758,7 @@ function MaterialCard({
                 quantity: Number(qty) || 0,
                 low_stock_threshold: Number(threshold) || 0,
                 cost_per_unit: Number(cost) || 0,
+                ...(isFabric ? { width_cm: widthNum } : {}),
               })
             }
             className="rounded-full border-3 border-foreground bg-primary px-3 py-1 font-bold text-primary-foreground disabled:opacity-40"
