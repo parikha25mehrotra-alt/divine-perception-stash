@@ -661,6 +661,9 @@ function MaterialCard({
   const [name, setName] = useState(material.name);
   const [category, setCategory] = useState(material.category);
   const [qty, setQty] = useState(String(material.quantity));
+  const isFabric = material.unit === "cm2";
+  const [width, setWidth] = useState(material.width_cm == null ? "" : String(material.width_cm));
+  const widthNum = isFabric && width.trim() !== "" ? Number(width) : null;
   const [threshold, setThreshold] = useState(String(material.low_stock_threshold));
   const [cost, setCost] = useState(String(material.cost_per_unit));
   const [supplier, setSupplier] = useState(material.supplier_name);
@@ -672,7 +675,8 @@ function MaterialCard({
     phone !== material.supplier_phone ||
     Number(qty) !== Number(material.quantity) ||
     Number(threshold) !== Number(material.low_stock_threshold) ||
-    Number(cost) !== Number(material.cost_per_unit);
+    Number(cost) !== Number(material.cost_per_unit) ||
+    (isFabric && (material.width_cm ?? null) !== widthNum);
   const low = isLow(material);
   const input = "w-full rounded-lg border-3 border-foreground bg-card px-2 py-1";
 
@@ -708,6 +712,12 @@ function MaterialCard({
           <span className="block opacity-70">Cost / unit</span>
           <input value={cost} onChange={(e) => setCost(e.target.value)} inputMode="decimal" className={input} />
         </label>
+        {isFabric ? (
+          <label className="space-y-1">
+            <span className="block opacity-70">Roll width (cm)</span>
+            <input value={width} onChange={(e) => setWidth(e.target.value)} inputMode="decimal" className={input} />
+          </label>
+        ) : null}
         <label className="col-span-3 space-y-1">
           <span className="block opacity-70">Type</span>
           <select value={category} onChange={(e) => setCategory(e.target.value)} className={input}>
@@ -733,6 +743,7 @@ function MaterialCard({
           Value {money(Number(material.quantity) * Number(material.cost_per_unit))}
         </span>
         <div className="flex gap-2">
+          <RestockButton m={material} onSave={(patch) => onSave(patch)} />
           <button onClick={onDelete} className="rounded-full border-3 border-foreground bg-card px-3 py-1 font-bold">
             Delete
           </button>
@@ -747,6 +758,7 @@ function MaterialCard({
                 quantity: Number(qty) || 0,
                 low_stock_threshold: Number(threshold) || 0,
                 cost_per_unit: Number(cost) || 0,
+                ...(isFabric ? { width_cm: widthNum } : {}),
               })
             }
             className="rounded-full border-3 border-foreground bg-primary px-3 py-1 font-bold text-primary-foreground disabled:opacity-40"
