@@ -10,6 +10,7 @@ import {
   useMaterials,
   useOrders,
   useRecordOrder,
+  useUpdateOrder,
 } from "@/lib/inventory-store";
 import { BRA_SIZES, BRIEF_SIZES, calcMaterialCost } from "@/lib/inventory-data";
 import { toLegacy, toLegacyMaterials } from "./designs";
@@ -36,6 +37,7 @@ function OrdersPage() {
   const { data: materials = [] } = useMaterials();
   const { data: orders = [] } = useOrders();
   const record = useRecordOrder();
+  const updateOrder = useUpdateOrder();
 
   const [designId, setDesignId] = useState<number | null>(null);
   const [productType, setProductType] = useState<"bra" | "brief">("bra");
@@ -43,10 +45,13 @@ function OrdersPage() {
   const [quantity, setQuantity] = useState(1);
   const [channel, setChannel] = useState("Website");
   const [notes, setNotes] = useState("");
+  const [finishingUnfinished, setFinishingUnfinished] = useState(false);
 
   const design = designs.find((d) => d.id === designId) ?? designs[0];
   const sizes = productType === "bra" ? BRA_SIZES : BRIEF_SIZES;
   const chosenSize = sizes.includes(size) ? size : (sizes[0] as string);
+  const unfinished = orders.filter((o) => o.status === "partial");
+  const unfinishedForDesign = unfinished.filter((o) => o.design_id === design?.id);
 
   const deductions =
     design && materials.length
