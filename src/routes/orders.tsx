@@ -150,12 +150,30 @@ function OrdersPage() {
               />
             </label>
 
+            <label className="flex cursor-pointer items-center gap-2 rounded-xl border-3 border-foreground bg-background px-3 py-2 font-semibold">
+              <input
+                type="checkbox"
+                checked={finishingUnfinished}
+                onChange={(e) => setFinishingUnfinished(e.target.checked)}
+              />
+              Finishing an unfinished piece (fabric was already deducted)
+            </label>
+
             <button
               disabled={!design || record.isPending}
               onClick={() =>
                 design &&
                 record.mutate(
-                  { design, productType, size: chosenSize, quantity, channel, notes, materials },
+                  {
+                    design,
+                    productType,
+                    size: chosenSize,
+                    quantity,
+                    channel,
+                    notes: finishingUnfinished && !notes ? "Picked up an unfinished piece" : notes,
+                    materials,
+                    deduct: !finishingUnfinished,
+                  },
                   {
                     onSuccess: () => toast.success("Order recorded and stock updated"),
                     onError: (e: unknown) => toast.error(String((e as Error).message ?? e)),
@@ -167,6 +185,44 @@ function OrdersPage() {
               {record.isPending ? "Saving…" : "Record & deduct"}
             </button>
           </div>
+        </Panel>
+
+        <Panel title="Unfinished pieces" emoji="🧵">
+          {unfinished.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nothing half-made right now.</p>
+          ) : (
+            <ul className="space-y-2 text-sm">
+              {unfinished.map((o) => (
+                <li
+                  key={o.id}
+                  className="flex flex-wrap items-center gap-2 rounded-xl border-3 border-foreground bg-background px-3 py-2"
+                >
+                  <span className="font-semibold">{o.design_name}</span>
+                  <span className="capitalize">
+                    {o.product_type} {o.size} × {o.quantity}
+                  </span>
+                  <button
+                    onClick={() => {
+                      const d = designs.find((x) => x.id === o.design_id);
+                      if (d) setDesignId(d.id);
+                      setProductType(o.product_type === "brief" ? "brief" : "bra");
+                      setSize(o.size);
+                      setFinishingUnfinished(true);
+                      toast.info("Size picked — tick ‘finishing an unfinished piece’ is already on");
+                    }}
+                    className="ml-auto rounded-full border-3 border-foreground bg-secondary px-3 py-1 text-xs font-bold"
+                  >
+                    Use this
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {unfinishedForDesign.length > 0 ? null : (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Pieces marked “partial” (from Rose or edited here) show up so you can pick them back up.
+            </p>
+          )}
         </Panel>
 
         <Panel title="What this uses" emoji="🔍">
