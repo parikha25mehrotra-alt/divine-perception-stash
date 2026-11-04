@@ -131,6 +131,18 @@ function OrdersPage() {
                 />
               </label>
             </div>
+            {(() => {
+              const made = [
+                ...new Set(
+                  orders
+                    .filter((o) => o.design_id === design?.id && o.product_type === productType && o.status !== "returned")
+                    .map((o) => o.size),
+                ),
+              ];
+              return made.length ? (
+                <p className="text-xs text-muted-foreground">Already made for this design: {made.join(", ")}</p>
+              ) : null;
+            })()}
 
             <label className="space-y-1">
               <span className="opacity-70">Where from</span>
