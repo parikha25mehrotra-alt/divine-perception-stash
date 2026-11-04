@@ -12,3 +12,5 @@
 ## Project rules
 - Order-deduction logic lives in `src/lib/deductions.ts` (pure: size charts, cost settings, `planDeductions`). `inventory-store.ts` re-exports it for the UI; server routes import `deductions.ts` directly. Why: server routes must not import `inventory-store.ts`, which pulls the browser Supabase client.
 - Public server routes under `src/routes/api/public/` authenticate with the shared `FABRIC_SYNC_TOKEN` via the `X-Gateway-Auth-Token` header.
+- Pattern charts sync pulls from Pattern Breath Master's public Data API (`src/lib/pattern-sync.functions.ts`, PBM_BASE/PBM_KEY constants) and overwrites the matched pattern's fabric areas on every sync; keep elastic values (foldover, band_elastic) locally merged, never synced. Why: the charts site only stores fabric areas.
+- Brief area-chart keys are AU sizes (Indian brief size + 4); `BRIEF_IN_TO_CHART` in `deductions.ts` is the single mapping. New brief charts from any source must be keyed this way.
