@@ -259,6 +259,7 @@ function MaterialList({
             <th className="py-2 pr-2">Material</th>
             <th className="py-2 pr-2">Type</th>
             <th className="py-2 pr-2">In stock</th>
+            <th className="py-2 pr-2">Width</th>
             <th className="py-2 pr-2">Alert at</th>
             <th className="py-2 pr-2">Cost/unit</th>
             <th className="py-2 pr-2">Value</th>
@@ -285,12 +286,16 @@ function ListRow({
   onDelete: (m: MaterialRow) => void;
 }) {
   const [qty, setQty] = useState(String(m.quantity));
+  const [width, setWidth] = useState(m.width_cm == null ? "" : String(m.width_cm));
   const [threshold, setThreshold] = useState(String(m.low_stock_threshold));
   const [cost, setCost] = useState(String(m.cost_per_unit));
+  const isFabric = m.unit === "cm2";
+  const widthNum = isFabric && width.trim() !== "" ? Number(width) : null;
   const dirty =
     Number(qty) !== Number(m.quantity) ||
     Number(threshold) !== Number(m.low_stock_threshold) ||
-    Number(cost) !== Number(m.cost_per_unit);
+    Number(cost) !== Number(m.cost_per_unit) ||
+    (isFabric && ((m.width_cm ?? null) !== widthNum || (widthNum === null && m.width_cm != null)));
   const low = isLow(m);
   const cell = "w-24 rounded-lg border-3 border-foreground bg-card px-2 py-1";
 
@@ -308,6 +313,20 @@ function ListRow({
         <span className="ml-1 text-xs text-muted-foreground">{UNIT_LABEL[m.unit] ?? m.unit}</span>
       </td>
       <td className="py-2 pr-2">
+        {isFabric ? (
+          <input
+            value={width}
+            onChange={(e) => setWidth(e.target.value)}
+            inputMode="decimal"
+            placeholder="—"
+            aria-label={`Roll width of ${m.name} in cm`}
+            className={`${cell} w-16`}
+          />
+        ) : (
+          <span className="text-xs text-muted-foreground">—</span>
+        )}
+      </td>
+      <td className="py-2 pr-2">
         <input value={threshold} onChange={(e) => setThreshold(e.target.value)} inputMode="decimal" className={cell} />
       </td>
       <td className="py-2 pr-2">
@@ -322,12 +341,17 @@ function ListRow({
               quantity: Number(qty) || 0,
               low_stock_threshold: Number(threshold) || 0,
               cost_per_unit: Number(cost) || 0,
+              ...(isFabric ? { width_cm: widthNum } : {}),
             })
           }
           className="rounded-full border-3 border-foreground bg-primary px-3 py-1 text-xs font-bold text-primary-foreground disabled:opacity-40"
         >
           Save
         </button>
+        <RestockButton
+          m={m}
+          onSave={(patch) => onSave(m, patch)}
+        />
         {m.is_undyed ? <DyeButton from={m} /> : null}
         <button
           onClick={() => onDelete(m)}
