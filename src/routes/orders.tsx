@@ -268,6 +268,7 @@ function OrdersPage() {
                   <th>Piece</th>
                   <th>Qty</th>
                   <th>From</th>
+                  <th>Status</th>
                   <th>Main fabric used</th>
                 </tr>
               </thead>
@@ -281,6 +282,22 @@ function OrdersPage() {
                     </td>
                     <td>{o.quantity}</td>
                     <td>{o.channel}</td>
+                    <td>
+                      <select
+                        value={o.status ?? "completed"}
+                        onChange={(e) =>
+                          updateOrder.mutate(
+                            { id: o.id, patch: { status: e.target.value } },
+                            { onSuccess: () => toast.success("Status updated") },
+                          )
+                        }
+                        className="rounded-lg border-3 border-foreground bg-card px-1 py-0.5 text-xs font-semibold"
+                      >
+                        <option value="completed">✓ completed</option>
+                        <option value="partial">🧵 partial</option>
+                        <option value="returned">↩ returned</option>
+                      </select>
+                    </td>
                     <td>{Number(o.fabric_used).toLocaleString()} cm²</td>
                   </tr>
                 ))}
