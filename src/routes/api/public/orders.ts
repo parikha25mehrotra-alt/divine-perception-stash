@@ -117,7 +117,7 @@ export const Route = createFileRoute("/api/public/orders")({
                 p_quantity: quantity,
                 p_channel: (o.channel ?? "rose").slice(0, 100),
                 p_notes: [o.notes ?? "", "via Rose Inventory Garden"].filter(Boolean).join(" · "),
-                p_external_ref: externalRef ?? undefined,
+                ...(externalRef ? { p_external_ref: externalRef } : {}),
               });
               if (error) throw error;
               results.push({ design: designName, size, quantity, ok: true, status: "returned_to_ready_stock", order_id: returnedId });

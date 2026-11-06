@@ -64,7 +64,7 @@ function OrdersPage() {
 
   const design = designs.find((d) => d.id === designId) ?? designs[0];
   const sizes = productType === "bra" ? BRA_SIZES : INDIAN_BRIEF_SIZES;
-  const chosenSize = sizes.includes(size) ? size : sizes[0];
+  const chosenSize = sizes.includes(size) ? size : productType === "bra" ? "34C" : "2";
   const unfinished = orders.filter((o) => o.status === "partial");
   const recipe = design ? patternRecipe(productType, chosenSize, design, patterns) : null;
   const deductions = design && fulfillment === "materials"
