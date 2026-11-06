@@ -1,13 +1,9 @@
 // Pure deduction planning shared by the app UI and the public order webhook.
 // No Supabase or browser imports — safe on the server.
 import {
-  BRA_MAIN_MAP,
-  BRA_BAND_MAP,
   BRA_FOLDOVER_MAP,
   BRA_BAND_ELASTIC_MAP,
-  BRIEF_MAP,
   BRA_HARDWARE,
-  BRA_INNER_FACTOR,
 } from "./inventory-data";
 
 export type MaterialRef = {
@@ -26,12 +22,34 @@ export type DesignRef = {
   band_fabric_id: number | null;
   foldover_elastic_id: number | null;
   band_elastic_id: number | null;
+  bra_pattern_id: number | null;
+  brief_pattern_id: number | null;
+};
+
+export type PatternChartRow = {
+  main?: number;
+  inner?: number;
+  band?: number;
+  foldover?: number;
+  band_elastic?: number;
+};
+
+export type PatternRef = {
+  id: number;
+  product_type: "bra" | "brief";
+  area_chart: Record<string, PatternChartRow>;
+  hardware: Record<string, number>;
 };
 
 /** Every bra also uses closure fabric (hooks & eyes panel). */
 export const CLOSURE_FABRIC_BRA_CM2 = 200;
 
-export type Deduction = { materialId: number; amount: number; label: string };
+export type Deduction = {
+  materialId: number;
+  amount: number;
+  label: string;
+  includesWastage?: boolean;
+};
 
 export type CostItem = {
   id: string;
@@ -45,12 +63,15 @@ export type CostItem = {
 export type CostSettings = {
   includeHardware: boolean;
   safetyBuffer: number;
+  /** Cutting allowance applied to all cm² fabric deductions. */
+  fabricWastagePercent: number;
   items: CostItem[];
 };
 
 export const DEFAULT_COST_SETTINGS: CostSettings = {
   includeHardware: true,
   safetyBuffer: 5,
+  fabricWastagePercent: 10,
   items: [
     { id: "thread", label: "Thread", materialId: 25, amount: 0.5, per: "piece", enabled: true },
     { id: "gold", label: "Gold bag", materialId: 38, amount: 1, per: "piece", enabled: true },
@@ -59,10 +80,21 @@ export const DEFAULT_COST_SETTINGS: CostSettings = {
   ],
 };
 
+function wastageSetting(value: unknown): number {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 10;
+}
+
 /** Accepts older saved settings (fixed fields) and turns them into the flexible list. */
 export function normalizeCostSettings(v: any): CostSettings {
   if (!v) return DEFAULT_COST_SETTINGS;
-  if (Array.isArray(v.items)) return { ...DEFAULT_COST_SETTINGS, ...v };
+  if (Array.isArray(v.items)) {
+    return {
+      ...DEFAULT_COST_SETTINGS,
+      ...v,
+      fabricWastagePercent: wastageSetting(v.fabricWastagePercent),
+    };
+  }
   const d = DEFAULT_COST_SETTINGS.items;
   const old = (id: string, inc: string, amt: string, mat: string) => {
     const base = d.find((i) => i.id === id)!;
@@ -76,6 +108,7 @@ export function normalizeCostSettings(v: any): CostSettings {
   return {
     includeHardware: v.includeHardware ?? true,
     safetyBuffer: v.safetyBuffer ?? 5,
+    fabricWastagePercent: wastageSetting(v.fabricWastagePercent),
     items: [
       old("thread", "includeThread", "threadPerPiece", "threadMaterialId"),
       old("gold", "includeGoldBag", "goldBagPerPiece", "goldBagMaterialId"),
@@ -91,9 +124,26 @@ export const BRIEF_IN_TO_CHART: Record<string, string> = {
   "14": "18", "16": "20", "18": "22", "20": "24",
 };
 
+export const INDIAN_BRIEF_SIZES = ["2", "4", "6", "8", "10", "12", "14", "16", "18"];
+
 export function recipeSize(productType: "bra" | "brief", size: string) {
   if (productType !== "brief") return size;
   return BRIEF_IN_TO_CHART[size] ?? size;
+}
+
+/** The exact saved pattern row used by both the preview and the stock deduction. */
+export function patternRecipe(
+  productType: "bra" | "brief",
+  size: string,
+  design: DesignRef,
+  patterns: PatternRef[],
+) {
+  const patternId = productType === "bra" ? design.bra_pattern_id : design.brief_pattern_id;
+  const pattern = patterns.find((p) => p.id === patternId && p.product_type === productType);
+  const chartSize = recipeSize(productType, size);
+  const row = pattern?.area_chart?.[chartSize];
+  if (!pattern || !row) return null;
+  return { pattern, row, chartSize };
 }
 
 export function planDeductions(
@@ -103,39 +153,57 @@ export function planDeductions(
   design: DesignRef,
   materials: MaterialRef[],
   cost: CostSettings = DEFAULT_COST_SETTINGS,
+  patterns: PatternRef[] = [],
 ): Deduction[] {
   const out: Deduction[] = [];
-  const push = (id: number | null | undefined, amount: number, label: string) => {
+  const push = (
+    id: number | null | undefined,
+    amount: number,
+    label: string,
+    includesWastage = false,
+  ) => {
     if (!id || !amount) return;
-    out.push({ materialId: id, amount: amount * quantity, label });
+    out.push({ materialId: id, amount: amount * quantity, label, includesWastage });
+  };
+  const area = (amount: number) => {
+    const withWastage = amount * (1 + cost.fabricWastagePercent / 100);
+    return Math.round(withWastage * 100) / 100;
   };
   const byCategoryName = (category: string, name: string) =>
     materials.find((m) => m.category === category && m.name === name)?.id ?? null;
+  const recipe = patternRecipe(productType, size, design, patterns);
 
   if (productType === "bra") {
     const band = size.match(/\d+/)?.[0] ?? "34";
-    const main = BRA_MAIN_MAP[size] ?? 0;
-    push(design.main_fabric_id, main, "Main fabric");
-    push(design.inner_fabric_id, Math.round(main * BRA_INNER_FACTOR), "Inner fabric");
-    push(design.band_fabric_id, BRA_BAND_MAP[size] ?? 0, "Band fabric");
-    push(design.closure_fabric_id, CLOSURE_FABRIC_BRA_CM2, "Closure fabric");
-    push(design.foldover_elastic_id, BRA_FOLDOVER_MAP[band] ?? 0, "Foldover elastic");
-    push(design.band_elastic_id, BRA_BAND_ELASTIC_MAP[band] ?? 0, "Band elastic");
+    const row = recipe?.row;
+    push(design.main_fabric_id, area(row?.main ?? 0), "Main fabric", true);
+    push(design.inner_fabric_id, area(row?.inner ?? 0), "Inner fabric", true);
+    push(design.band_fabric_id, area(row?.band ?? 0), "Band fabric", true);
+    push(design.closure_fabric_id, area(CLOSURE_FABRIC_BRA_CM2), "Closure fabric", true);
+    push(
+      design.foldover_elastic_id,
+      row?.foldover ?? BRA_FOLDOVER_MAP[band] ?? 0,
+      "Foldover elastic",
+    );
+    push(
+      design.band_elastic_id,
+      row?.band_elastic ?? BRA_BAND_ELASTIC_MAP[band] ?? 0,
+      "Band elastic",
+    );
     if (cost.includeHardware) {
-      push(30, BRA_HARDWARE.rings, "Rings");
-      push(31, BRA_HARDWARE.sliders, "Sliders");
-      push(32, BRA_HARDWARE.hooks, "Hooks");
-      push(33, BRA_HARDWARE.eyes, "Eyes");
+      const hardware = recipe?.pattern.hardware ?? {};
+      push(30, hardware["rings"] ?? BRA_HARDWARE.rings, "Rings");
+      push(31, hardware["sliders"] ?? BRA_HARDWARE.sliders, "Sliders");
+      push(32, hardware["hooks"] ?? BRA_HARDWARE.hooks, "Hooks");
+      push(33, hardware["eyes"] ?? BRA_HARDWARE.eyes, "Eyes");
     }
     push(byCategoryName("sticker_bra", size), 1, `Size sticker ${size}`);
   } else {
-    const b = BRIEF_MAP[recipeSize("brief", size)];
-    if (b) {
-      push(design.main_fabric_id, b.main, "Main fabric");
-      push(design.inner_fabric_id, b.inner, "Inner fabric");
-      push(design.band_fabric_id, b.band, "Band fabric");
-      push(design.foldover_elastic_id, b.foldover, "Foldover elastic");
-    }
+    const row = recipe?.row;
+    push(design.main_fabric_id, area(row?.main ?? 0), "Main fabric", true);
+    push(design.inner_fabric_id, area(row?.inner ?? 0), "Inner fabric", true);
+    push(design.band_fabric_id, area(row?.band ?? 0), "Band fabric", true);
+    push(design.foldover_elastic_id, row?.foldover ?? 0, "Foldover elastic");
     push(byCategoryName("sticker_brief", size), 1, `Size sticker ${size}`);
   }
 
