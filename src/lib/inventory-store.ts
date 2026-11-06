@@ -2,13 +2,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
   DEFAULT_COST_SETTINGS,
+  costItemMaterial,
   normalizeCostSettings,
+  patternRecipe,
   planDeductions,
 } from "./deductions";
 import type { CostSettings } from "./deductions";
 import { BRA_MAIN_MAP, BRIEF_MAP } from "./inventory-data";
 
-export { planDeductions, DEFAULT_COST_SETTINGS, normalizeCostSettings, recipeSize, BRIEF_IN_TO_CHART } from "./deductions";
+export { planDeductions, patternRecipe, DEFAULT_COST_SETTINGS, normalizeCostSettings, recipeSize, BRIEF_IN_TO_CHART, INDIAN_BRIEF_SIZES } from "./deductions";
 export type { Deduction, CostItem, CostSettings } from "./deductions";
 
 export type MaterialRow = {
@@ -35,6 +37,7 @@ export type DesignRow = {
   band_fabric_id: number | null;
   foldover_elastic_id: number | null;
   band_elastic_id: number | null;
+  thread_material_id: number | null;
   bra_pattern_id: number | null;
   brief_pattern_id: number | null;
   active: boolean;
@@ -71,6 +74,19 @@ export type OrderRow = {
   notes: string;
   fabric_used: number;
   status: string;
+  external_ref: string | null;
+  returned_to_ready_made: boolean;
+};
+
+export type ReadyMadeRow = {
+  id: number;
+  design_id: number;
+  design_name: string;
+  product_type: "bra" | "brief";
+  size: string;
+  quantity: number;
+  source: string;
+  updated_at: string;
 };
 
 export type SyncRow = {
@@ -85,6 +101,7 @@ export type SyncRow = {
 
 const db = supabase as unknown as {
   from: (t: string) => any;
+  rpc: (fn: string, args: Record<string, unknown>) => any;
 };
 
 /* ── Shelves (categories grouped for navigation) ─────────────────────────── */
@@ -229,6 +246,22 @@ export function useOrders() {
   });
 }
 
+export function useReadyMadeInventory() {
+  return useQuery({
+    queryKey: ["ready_made_inventory"],
+    queryFn: async (): Promise<ReadyMadeRow[]> => {
+      const { data, error } = await db
+        .from("ready_made_inventory")
+        .select("*")
+        .gt("quantity", 0)
+        .order("design_name")
+        .order("size");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
 export function useSyncLog() {
   return useQuery({
     queryKey: ["sync_log"],
@@ -339,16 +372,17 @@ export function useSaveCostSettings() {
 }
 
 /** Extra per-piece costs (thread, packaging, labels) driven by your settings. */
-export function extraCostLines(cost: CostSettings, materials: MaterialRow[]) {
+export function extraCostLines(cost: CostSettings, materials: MaterialRow[], design?: DesignRow) {
   const unit = (id: number | null) =>
     id ? Number(materials.find((m) => m.id === id)?.cost_per_unit ?? 0) : 0;
   const name = (id: number | null) => materials.find((m) => m.id === id)?.name ?? "—";
   const lines: { label: string; amount: number }[] = [];
   for (const i of cost.items) {
-    if (!i.enabled || !i.materialId) continue;
+    const materialId = costItemMaterial(i, design, materials);
+    if (!i.enabled || !materialId) continue;
     lines.push({
-      label: `${i.label} · ${i.amount} × ${name(i.materialId)}${i.per === "order" ? " (per order)" : ""}`,
-      amount: i.amount * unit(i.materialId),
+      label: `${i.label} · ${i.amount} × ${name(materialId)}${i.per === "order" ? " (per order)" : ""}`,
+      amount: i.amount * unit(materialId),
     });
   }
   return lines;
@@ -434,32 +468,70 @@ export function useRecordOrder() {
       channel: string;
       notes: string;
       materials: MaterialRow[];
-      /** Optional order status; defaults to a completed order. */
-      status?: "completed" | "partial" | "returned";
-      /** Set false when the materials were already deducted (finishing an unfinished piece). */
-      deduct?: boolean;
+      patterns: PatternRow[];
+      cost: CostSettings;
+      status?: "completed" | "partial";
+      /** New cutting, existing ready-made stock, or an already-cut unfinished piece. */
+      fulfillment?: "materials" | "ready" | "unfinished";
+      /** The original partial order to complete, rather than creating a duplicate. */
+      unfinishedOrderId?: string;
     }) => {
       const status = input.status ?? "completed";
-      const deductions =
-        input.deduct === false
-          ? []
-          : planDeductions(
-              input.productType,
-              input.size,
-              input.quantity,
-              input.design,
-              input.materials,
-            );
+      const fulfillment = input.fulfillment ?? "materials";
+
+      if (fulfillment === "ready") {
+        const { data, error } = await db.rpc("consume_ready_made_stock", {
+          p_design_id: input.design.id,
+          p_product_type: input.productType,
+          p_size: input.size,
+          p_quantity: input.quantity,
+          p_channel: input.channel,
+          p_notes: input.notes,
+        });
+        if (error) throw error;
+        return data as string;
+      }
+
+      const deductions = fulfillment === "unfinished"
+        ? []
+        : planDeductions(
+            input.productType,
+            input.size,
+            input.quantity,
+            input.design,
+            input.materials,
+            input.cost,
+            input.patterns,
+          );
+      if (fulfillment === "materials" && !patternRecipe(input.productType, input.size, input.design, input.patterns)) {
+        throw new Error(`No saved ${input.productType} chart for size ${input.size}. Sync Patterns before recording.`);
+      }
+
+      // Check the whole order first so a known shortfall cannot leave a half-deducted order.
       for (const d of deductions) {
         const current = input.materials.find((m) => m.id === d.materialId);
-        if (!current) continue;
-        const next = Math.max(0, Number(current.quantity) - d.amount);
+        if (!current) throw new Error(`${d.label} is not linked to a stock material`);
+        if (Number(current.quantity) < d.amount) {
+          throw new Error(`Not enough ${current.name} for ${d.label}`);
+        }
+      }
+      for (const d of deductions) {
+        const current = input.materials.find((m) => m.id === d.materialId)!;
+        const next = Number(current.quantity) - d.amount;
         const { error } = await db.from("materials").update({ quantity: next }).eq("id", d.materialId);
         if (error) throw error;
+        current.quantity = next;
       }
-      const mainUsed =
-        deductions.find((d) => d.label === "Main fabric")?.amount ?? 0;
-      const { error } = await db.from("orders").insert({
+      if (fulfillment === "unfinished" && input.unfinishedOrderId) {
+        const { error } = await db.from("orders").update({
+          status: "completed",
+          notes: input.notes || "Finished an unfinished piece",
+        }).eq("id", input.unfinishedOrderId).eq("status", "partial");
+        if (error) throw error;
+        return input.unfinishedOrderId;
+      }
+      const mainUsed = deductions.find((d) => d.label === "Main fabric")?.amount ?? 0;
+      const { data, error } = await db.from("orders").insert({
         design_id: input.design.id,
         design_name: input.design.name,
         product_type: input.productType,
@@ -469,17 +541,64 @@ export function useRecordOrder() {
         notes: input.notes,
         fabric_used: mainUsed,
         status,
-      });
+      }).select("id").single();
       if (error) throw error;
+      return data.id as string;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["materials"] });
       qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["ready_made_inventory"] });
     },
   });
 }
 
-/** Change an order's status (completed / partial / returned). */
+/** Mark a finished order returned and put its pieces into ready-made stock exactly once. */
+export function useMarkOrderReturned() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await db.rpc("mark_order_returned", { p_order_id: id });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["ready_made_inventory"] });
+    },
+  });
+}
+
+/** Log a returned piece even when its original order was never entered here. */
+export function useLogReturnedPiece() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      design: DesignRow;
+      productType: "bra" | "brief";
+      size: string;
+      quantity: number;
+      channel: string;
+      notes: string;
+    }) => {
+      const { error } = await db.rpc("log_returned_order", {
+        p_design_id: input.design.id,
+        p_product_type: input.productType,
+        p_size: input.size,
+        p_quantity: input.quantity,
+        p_channel: input.channel,
+        p_notes: input.notes,
+        p_external_ref: null,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["ready_made_inventory"] });
+    },
+  });
+}
+
+/** Finish an unfinished order without deducting its already-consumed materials again. */
 export function useUpdateOrder() {
   const qc = useQueryClient();
   return useMutation({

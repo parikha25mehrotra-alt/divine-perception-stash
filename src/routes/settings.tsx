@@ -100,6 +100,24 @@ function SettingsPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="Every piece uses" emoji="🧵">
+          <div className="mb-3 rounded-2xl border-3 border-foreground bg-background px-3 py-2">
+            <label className="block text-sm font-semibold" htmlFor="fabric-wastage">
+              Fabric cutting wastage: {form.fabricWastagePercent}%
+            </label>
+            <input
+              id="fabric-wastage"
+              type="range"
+              min={0}
+              max={33.33}
+              step={0.01}
+              value={form.fabricWastagePercent}
+              onChange={(e) => setForm((f) => ({ ...f, fabricWastagePercent: Number(e.target.value) }))}
+              className="mt-2 w-full"
+            />
+            <p className="text-xs text-muted-foreground">
+              Added to main, inner, band and closure fabric. Start near 10%; use up to 33.33% for one-third wastage.
+            </p>
+          </div>
           <label className="mb-3 flex items-start gap-3 rounded-2xl border-3 border-foreground bg-background px-3 py-2">
             <input
               type="checkbox"
