@@ -145,9 +145,10 @@ function OrdersPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="Record an order" emoji="✏️">
           <div className="grid gap-3 text-sm font-semibold">
-            <label className="space-y-1">
+            <label className="space-y-1" htmlFor="order-design">
               <span className="opacity-70">Design</span>
               <select
+                id="order-design"
                 value={design?.id ?? ""}
                 onChange={(e) => setDesignId(Number(e.target.value))}
                 className="w-full rounded-xl border-3 border-foreground bg-background px-3 py-2"
@@ -172,9 +173,10 @@ function OrdersPage() {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <label className="space-y-1">
+              <label className="space-y-1" htmlFor="order-size">
                 <span className="opacity-70">Indian size</span>
                 <select
+                  id="order-size"
                   value={chosenSize}
                   onChange={(e) => setSize(e.target.value)}
                   className="w-full rounded-xl border-3 border-foreground bg-background px-3 py-2"
@@ -182,9 +184,10 @@ function OrdersPage() {
                   {sizes.map((s) => <option key={s}>{s}</option>)}
                 </select>
               </label>
-              <label className="space-y-1">
+              <label className="space-y-1" htmlFor="order-quantity">
                 <span className="opacity-70">Quantity</span>
                 <input
+                  id="order-quantity"
                   type="number"
                   min={1}
                   value={quantity}
@@ -215,9 +218,10 @@ function OrdersPage() {
             </div>
 
             {fulfillment === "materials" ? (
-              <label className="space-y-1">
+              <label className="space-y-1" htmlFor="order-status">
                 <span className="opacity-70">Piece status</span>
                 <select
+                  id="order-status"
                   value={orderStatus}
                   onChange={(e) => setOrderStatus(e.target.value as "completed" | "partial")}
                   className="w-full rounded-xl border-3 border-foreground bg-background px-3 py-2"
@@ -228,9 +232,10 @@ function OrdersPage() {
               </label>
             ) : null}
 
-            <label className="space-y-1">
+            <label className="space-y-1" htmlFor="order-channel">
               <span className="opacity-70">Where from</span>
               <input
+                id="order-channel"
                 value={channel}
                 onChange={(e) => setChannel(e.target.value)}
                 placeholder="Flipkart, personal, website…"
@@ -238,9 +243,10 @@ function OrdersPage() {
               />
             </label>
 
-            <label className="space-y-1">
+            <label className="space-y-1" htmlFor="order-notes">
               <span className="opacity-70">Notes</span>
               <input
+                id="order-notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 className="w-full rounded-xl border-3 border-foreground bg-background px-3 py-2"
