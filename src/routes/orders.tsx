@@ -313,21 +313,24 @@ function OrdersPage() {
           {readyMade.length === 0 ? (
             <p className="text-sm text-muted-foreground">No returned pieces in stock yet. Use “Log this as returned” above to add one.</p>
           ) : (
-            <ul className="max-h-80 space-y-2 overflow-y-auto text-sm">
-              {readyMade.map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center gap-2 rounded-xl border-3 border-foreground bg-background px-3 py-2">
-                  <span className="font-semibold">{r.design_name}</span>
-                  <span className="capitalize">{r.product_type} {r.size}</span>
-                  <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold">× {r.quantity}</span>
-                  <button
-                    onClick={() => pickPiece(designs.find((d) => d.id === r.design_id), r.product_type, r.size, "ready")}
-                    className="ml-auto rounded-full border-3 border-foreground bg-secondary px-3 py-1 text-xs font-bold"
-                  >
-                    Sell this
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <div className="max-h-80 overflow-auto rounded-xl border-3 border-foreground bg-background">
+              <table className="w-full text-left text-sm">
+                <thead className="sticky top-0 bg-secondary font-display text-xs">
+                  <tr><th className="p-2">Design</th><th>Piece</th><th>Size</th><th>Available</th><th /></tr>
+                </thead>
+                <tbody>
+                  {readyMade.map((r) => (
+                    <tr key={r.id} className="border-t-2 border-foreground/20">
+                      <td className="p-2 font-semibold">{r.design_name}</td>
+                      <td className="capitalize">{r.product_type}</td>
+                      <td className="font-bold">{r.size}</td>
+                      <td><span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold">× {r.quantity}</span></td>
+                      <td className="p-2 text-right"><button onClick={() => pickPiece(designs.find((d) => d.id === r.design_id), r.product_type, r.size, "ready")} className="rounded-full border-2 border-foreground bg-secondary px-2 py-1 text-xs font-bold">Sell this</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </Panel>
 
@@ -335,20 +338,24 @@ function OrdersPage() {
           {unfinished.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nothing half-made right now.</p>
           ) : (
-            <ul className="max-h-80 space-y-2 overflow-y-auto text-sm">
-              {unfinished.map((o) => (
-                <li key={o.id} className="flex flex-wrap items-center gap-2 rounded-xl border-3 border-foreground bg-background px-3 py-2">
-                  <span className="font-semibold">{o.design_name}</span>
-                  <span className="capitalize">{o.product_type} {o.size} × {o.quantity}</span>
-                  <button
-                    onClick={() => pickPiece(designs.find((x) => x.id === o.design_id), o.product_type, o.size, "unfinished", o.id)}
-                    className="ml-auto rounded-full border-3 border-foreground bg-secondary px-3 py-1 text-xs font-bold"
-                  >
-                    Finish this
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <div className="max-h-80 overflow-auto rounded-xl border-3 border-foreground bg-background">
+              <table className="w-full text-left text-sm">
+                <thead className="sticky top-0 bg-secondary font-display text-xs">
+                  <tr><th className="p-2">Design</th><th>Piece</th><th>Size</th><th>Quantity</th><th /></tr>
+                </thead>
+                <tbody>
+                  {unfinished.map((o) => (
+                    <tr key={o.id} className="border-t-2 border-foreground/20">
+                      <td className="p-2 font-semibold">{o.design_name}</td>
+                      <td className="capitalize">{o.product_type}</td>
+                      <td className="font-bold">{o.size}</td>
+                      <td>× {o.quantity}</td>
+                      <td className="p-2 text-right"><button onClick={() => pickPiece(designs.find((x) => x.id === o.design_id), o.product_type, o.size, "unfinished", o.id)} className="rounded-full border-2 border-foreground bg-secondary px-2 py-1 text-xs font-bold">Finish this</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
           <p className="mt-2 text-xs text-muted-foreground">Finishing creates a completed order and deducts no fabric again.</p>
         </Panel>
