@@ -254,6 +254,7 @@ export type Database = {
           notes: string
           product_type: string
           quantity: number
+          returned_to_ready_made: boolean
           size: string
           status: string
         }
@@ -268,6 +269,7 @@ export type Database = {
           notes?: string
           product_type: string
           quantity?: number
+          returned_to_ready_made?: boolean
           size: string
           status?: string
         }
@@ -282,6 +284,7 @@ export type Database = {
           notes?: string
           product_type?: string
           quantity?: number
+          returned_to_ready_made?: boolean
           size?: string
           status?: string
         }
@@ -322,6 +325,39 @@ export type Database = {
           notes?: string
           product_type?: string
           source_url?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      ready_made_inventory: {
+        Row: {
+          design_id: number
+          design_name: string
+          id: number
+          product_type: string
+          quantity: number
+          size: string
+          source: string
+          updated_at: string
+        }
+        Insert: {
+          design_id: number
+          design_name: string
+          id?: number
+          product_type: string
+          quantity?: number
+          size: string
+          source?: string
+          updated_at?: string
+        }
+        Update: {
+          design_id?: number
+          design_name?: string
+          id?: number
+          product_type?: string
+          quantity?: number
+          size?: string
+          source?: string
           updated_at?: string
         }
         Relationships: []
@@ -417,7 +453,27 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      add_ready_made_stock: {
+        Args: {
+          p_design_id: number
+          p_product_type: string
+          p_quantity: number
+          p_size: string
+        }
+        Returns: number
+      }
+      consume_ready_made_stock: {
+        Args: {
+          p_channel: string
+          p_design_id: number
+          p_notes: string
+          p_product_type: string
+          p_quantity: number
+          p_size: string
+        }
+        Returns: string
+      }
+      mark_order_returned: { Args: { p_order_id: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

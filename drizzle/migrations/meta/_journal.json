@@ -15,6 +15,13 @@
       "when": 1793727857369,
       "tag": "0001_fabric_widths_and_order_status",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793954831393,
+      "tag": "0002_ready_made_stock_tracking",
+      "breakpoints": true
     }
   ]
 }
