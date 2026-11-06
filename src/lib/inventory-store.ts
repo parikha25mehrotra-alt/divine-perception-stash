@@ -519,6 +519,14 @@ export function useRecordOrder() {
         if (error) throw error;
         current.quantity = next;
       }
+      if (fulfillment === "unfinished" && input.unfinishedOrderId) {
+        const { error } = await db.from("orders").update({
+          status: "completed",
+          notes: input.notes || "Finished an unfinished piece",
+        }).eq("id", input.unfinishedOrderId).eq("status", "partial");
+        if (error) throw error;
+        return input.unfinishedOrderId;
+      }
       const mainUsed = deductions.find((d) => d.label === "Main fabric")?.amount ?? 0;
       const { data, error } = await db.from("orders").insert({
         design_id: input.design.id,
