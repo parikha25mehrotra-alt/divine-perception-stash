@@ -25,6 +25,7 @@ export type MaterialRow = {
   cost_per_unit: number;
   is_undyed: boolean;
   width_cm: number | null;
+  color_hex?: string | null;
 };
 
 export type DesignRow = {
