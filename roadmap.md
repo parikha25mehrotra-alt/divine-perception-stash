@@ -10,6 +10,7 @@
 - [ ] Remember fabric width per material; stock entries add length in metres (e.g. width 50 cm + 1.5 m → cm² auto-computed). Allow setting width for existing fabrics that lack it.
 - [ ] Add per-design thread selection; default to the thread matching the design's elastic colour instead of White 1 for every design.
 - [ ] Add a list view to the Designs screen alongside the current cards.
+- [ ] Show ready-made and unfinished stock as compact design/size/quantity tables for quick availability checks.
 - [ ] Add configurable fabric-area wastage (10% to one-third) to manual and Rose deductions and their itemized preview.
 - [ ] Lodge completed and unfinished orders manually and from Rose, using each design's latest synced area chart with an itemized preview.
 - [ ] Lodge returns manually and from Rose into ready-made stock; fulfil later orders from ready-made or unfinished pieces without deducting raw materials again.
