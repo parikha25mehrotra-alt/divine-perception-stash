@@ -1,5 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  colourFamily,
+  costFromDisplay,
+  costToDisplay,
+  displayUnit,
+  fromDisplay,
+  toDisplay,
+  type LengthScale,
+} from "@/lib/units";
 import { toast } from "sonner";
 import { AppShell, Panel } from "@/components/AppShell";
 import categoryIcons from "@/assets/category-icons.png";
@@ -58,6 +67,18 @@ function MaterialsPage() {
   const [spareOnly, setSpareOnly] = useState(false);
   const [view, setView] = useState<"cards" | "list">("list");
   const [adding, setAdding] = useState(false);
+  const [scale, setScaleState] = useState<LengthScale>("cm");
+  const [typeFilter, setTypeFilter] = useState<string>("all");
+  const [colourFilter, setColourFilter] = useState<string>("all");
+  const [sort, setSort] = useState<"name" | "stock" | "low">("name");
+  useEffect(() => {
+    const v = window.localStorage.getItem("dp-scale");
+    if (v === "m" || v === "cm") setScaleState(v);
+  }, []);
+  const setScale = (v: LengthScale) => {
+    setScaleState(v);
+    window.localStorage.setItem("dp-scale", v);
+  };
   const shelf: ShelfId = search.shelf ?? "fabric";
 
   const usedIds = useMemo(() => usedMaterialIds(designs), [designs]);
@@ -72,7 +93,22 @@ function MaterialsPage() {
     [materials, shelf],
   );
 
-  const visible = shelfItems.filter((m) => {
+  useEffect(() => {
+    setTypeFilter("all");
+    setColourFilter("all");
+  }, [shelf]);
+  const shelfTypes = useMemo(() => [...new Set(shelfItems.map((m) => m.category))].sort(), [shelfItems]);
+  const shelfColours = useMemo(
+    () =>
+      [...new Set(shelfItems.filter((m) => typeFilter === "all" || m.category === typeFilter).map((m) => colourFamily(m.name)))].sort(
+        (a, b) => a.localeCompare(b),
+      ),
+    [shelfItems, typeFilter],
+  );
+
+  const filtered = shelfItems.filter((m) => {
+    if (typeFilter !== "all" && m.category !== typeFilter) return false;
+    if (colourFilter !== "all" && colourFamily(m.name) !== colourFilter) return false;
     if (lowOnly && !isLow(m)) return false;
     if (spareOnly && usedIds.has(m.id)) return false;
     const q = query.trim().toLowerCase();
@@ -82,6 +118,11 @@ function MaterialsPage() {
       categoryLabel(m.category).toLowerCase().includes(q) ||
       m.supplier_name.toLowerCase().includes(q)
     );
+  });
+  const visible = [...filtered].sort((a, b) => {
+    if (sort === "stock") return a.quantity - b.quantity;
+    if (sort === "low") return Number(isLow(b)) - Number(isLow(a)) || a.name.localeCompare(b.name, undefined, { numeric: true });
+    return a.name.localeCompare(b.name, undefined, { numeric: true });
   });
 
   const grouped = useMemo(() => {
@@ -161,6 +202,40 @@ function MaterialsPage() {
         })}
       </div>
 
+      {shelfTypes.length > 1 ? (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold uppercase opacity-70">Type</span>
+          {["all", ...shelfTypes].map((t) => (
+            <button
+              key={t}
+              onClick={() => { setTypeFilter(t); setColourFilter("all"); }}
+              className={`rounded-full border-3 border-foreground px-3 py-1 text-xs font-bold transition-transform hover:-translate-y-0.5 ${typeFilter === t ? "bg-primary text-primary-foreground" : "bg-card"}`}
+            >
+              {t === "all" ? "All" : categoryLabel(t)}{" "}
+              <span className="opacity-70">({t === "all" ? shelfItems.length : shelfItems.filter((m) => m.category === t).length})</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {shelfColours.length > 1 ? (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold uppercase opacity-70">Colour</span>
+          {["all", ...shelfColours].map((c) => {
+            const sw = c === "all" ? null : shelfItems.find((m) => colourFamily(m.name) === c && m.color_hex)?.color_hex;
+            return (
+              <button
+                key={c}
+                onClick={() => setColourFilter(c)}
+                className={`rounded-full border-3 border-foreground px-3 py-1 text-xs font-bold transition-transform hover:-translate-y-0.5 inline-flex items-center gap-1 ${colourFilter === c ? "bg-secondary" : "bg-card"}`}
+              >
+                {sw ? <span className="h-3 w-3 rounded-full border-2 border-foreground" style={{ backgroundColor: sw }} /> : null}
+                {c === "all" ? "All colours" : c}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
       <div className="mb-4 flex flex-wrap gap-3">
         <input
           value={query}
@@ -176,6 +251,23 @@ function MaterialsPage() {
           <input type="checkbox" checked={spareOnly} onChange={(e) => setSpareOnly(e.target.checked)} />
           Not used in any design
         </label>
+        <select
+          value={sort}
+          onChange={(e) => setSort(e.target.value as "name" | "stock" | "low")}
+          aria-label="Sort"
+          className="rounded-full border-4 border-foreground bg-card px-3 py-2 text-sm font-semibold"
+        >
+          <option value="name">Sort: name</option>
+          <option value="stock">Sort: least stock first</option>
+          <option value="low">Sort: low stock first</option>
+        </select>
+        <div className="flex overflow-hidden rounded-full border-4 border-foreground bg-card text-sm font-bold" role="group" aria-label="Units">
+          {(["cm", "m"] as const).map((u) => (
+            <button key={u} onClick={() => setScale(u)} className={`px-4 py-2 ${u === "m" ? "border-l-4 border-foreground" : ""} ${scale === u ? "bg-accent" : ""}`}>
+              {u === "cm" ? "cm / cm²" : "m / m²"}
+            </button>
+          ))}
+        </div>
         <div className="flex overflow-hidden rounded-full border-4 border-foreground bg-card text-sm font-bold">
           <button
             onClick={() => setView("list")}
@@ -200,6 +292,8 @@ function MaterialsPage() {
         <Panel>
           <MaterialList
             items={visible}
+            scale={scale}
+            categories={allCategories}
             onSave={(m, patch) =>
               update.mutate({ id: m.id, patch }, { onSuccess: () => toast.success(`${m.name} updated`) })
             }
@@ -215,6 +309,7 @@ function MaterialsPage() {
                   <MaterialCard
                     key={m.id}
                     material={m}
+                    scale={scale}
                     categories={allCategories}
                     onDelete={() => del(m)}
                     onSave={(patch) =>
@@ -243,32 +338,36 @@ function MaterialsPage() {
 
 function MaterialList({
   items,
+  scale,
+  categories,
   onSave,
   onDelete,
 }: {
   items: MaterialRow[];
+  scale: LengthScale;
+  categories: string[];
   onSave: (m: MaterialRow, patch: Partial<MaterialRow>) => void;
   onDelete: (m: MaterialRow) => void;
 }) {
   if (items.length === 0) return <p className="text-sm text-muted-foreground">Nothing matches that search.</p>;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[46rem] text-sm">
+      <table className="w-full min-w-[52rem] text-sm">
         <thead>
           <tr className="border-b-4 border-foreground text-left font-display">
-            <th className="py-2 pr-2">Material</th>
+            <th className="py-2 pr-2">Colour / name</th>
             <th className="py-2 pr-2">Type</th>
             <th className="py-2 pr-2">In stock</th>
-            <th className="py-2 pr-2">Width</th>
+            <th className="py-2 pr-2">Width cm</th>
             <th className="py-2 pr-2">Alert at</th>
-            <th className="py-2 pr-2">Cost/unit</th>
+            <th className="py-2 pr-2">₹ per unit</th>
             <th className="py-2 pr-2">Value</th>
             <th className="py-2" />
           </tr>
         </thead>
         <tbody>
           {items.map((m) => (
-            <ListRow key={m.id} m={m} onSave={onSave} onDelete={onDelete} />
+            <ListRow key={m.id} m={m} scale={scale} categories={categories} onSave={onSave} onDelete={onDelete} />
           ))}
         </tbody>
       </table>
@@ -278,39 +377,90 @@ function MaterialList({
 
 function ListRow({
   m,
+  scale,
+  categories,
   onSave,
   onDelete,
 }: {
   m: MaterialRow;
+  scale: LengthScale;
+  categories: string[];
   onSave: (m: MaterialRow, patch: Partial<MaterialRow>) => void;
   onDelete: (m: MaterialRow) => void;
 }) {
-  const [qty, setQty] = useState(String(m.quantity));
+  const u = m.unit;
+  const [name, setName] = useState(m.name);
+  const [category, setCategory] = useState(m.category);
+  const [hex, setHex] = useState(m.color_hex ?? "");
+  const [qty, setQty] = useState(toDisplay(m.quantity, u, scale));
   const [width, setWidth] = useState(m.width_cm == null ? "" : String(m.width_cm));
-  const [threshold, setThreshold] = useState(String(m.low_stock_threshold));
-  const [cost, setCost] = useState(String(m.cost_per_unit));
-  const isFabric = m.unit === "cm2";
+  const [threshold, setThreshold] = useState(toDisplay(m.low_stock_threshold, u, scale));
+  const [cost, setCost] = useState(costToDisplay(m.cost_per_unit, u, scale));
+  useEffect(() => {
+    setQty(toDisplay(m.quantity, u, scale));
+    setThreshold(toDisplay(m.low_stock_threshold, u, scale));
+    setCost(costToDisplay(m.cost_per_unit, u, scale));
+  }, [scale, m.quantity, m.low_stock_threshold, m.cost_per_unit, u]);
+  useEffect(() => {
+    setName(m.name);
+    setCategory(m.category);
+    setHex(m.color_hex ?? "");
+  }, [m.name, m.category, m.color_hex]);
+  const isFabric = u === "cm2";
   const widthNum = isFabric && width.trim() !== "" ? Number(width) : null;
   const dirty =
-    Number(qty) !== Number(m.quantity) ||
-    Number(threshold) !== Number(m.low_stock_threshold) ||
-    Number(cost) !== Number(m.cost_per_unit) ||
-    (isFabric && ((m.width_cm ?? null) !== widthNum || (widthNum === null && m.width_cm != null)));
+    name.trim() !== m.name ||
+    category !== m.category ||
+    hex !== (m.color_hex ?? "") ||
+    qty !== toDisplay(m.quantity, u, scale) ||
+    threshold !== toDisplay(m.low_stock_threshold, u, scale) ||
+    cost !== costToDisplay(m.cost_per_unit, u, scale) ||
+    (isFabric && (m.width_cm ?? null) !== widthNum);
   const low = isLow(m);
   const cell = "w-24 rounded-lg border-3 border-foreground bg-card px-2 py-1";
+  const unitText = displayUnit(u, scale);
 
   return (
     <tr className={`border-b-2 border-foreground/20 ${low ? "bg-destructive/10" : ""}`}>
       <td className="py-2 pr-2 font-semibold">
-        {m.name}
-        {low ? <span className="ml-2 rounded-full bg-destructive px-2 py-0.5 text-[10px] font-bold text-destructive-foreground">low</span> : null}
-        {m.is_undyed ? <span className="ml-2 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-bold">undyed</span> : null}
-        <span className="block text-xs font-normal text-muted-foreground">{m.supplier_name || "No supplier"}</span>
+        <div className="flex items-center gap-2">
+          <input
+            type="color"
+            value={hex || "#ffffff"}
+            onChange={(e) => setHex(e.target.value)}
+            aria-label={`Colour swatch for ${m.name}`}
+            className="h-7 w-7 shrink-0 cursor-pointer rounded-full border-3 border-foreground bg-card p-0"
+          />
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            aria-label={`Name of ${m.name}`}
+            className="w-36 rounded-lg border-3 border-transparent bg-transparent px-1 py-0.5 font-semibold hover:border-foreground/30 focus:border-foreground focus:bg-card"
+          />
+        </div>
+        <span className="ml-9 block text-xs font-normal text-muted-foreground">
+          {low ? <span className="mr-1 rounded-full bg-destructive px-2 py-0.5 text-[10px] font-bold text-destructive-foreground">low</span> : null}
+          {m.is_undyed ? <span className="mr-1 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-bold">undyed</span> : null}
+          {m.supplier_name || "No supplier"}
+        </span>
       </td>
-      <td className="py-2 pr-2 text-xs">{categoryLabel(m.category)}</td>
       <td className="py-2 pr-2">
+        <select
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          aria-label={`Type of ${m.name}`}
+          className="w-32 rounded-lg border-3 border-foreground bg-card px-1 py-1 text-xs"
+        >
+          {categories.map((c) => (
+            <option key={c} value={c}>
+              {categoryLabel(c)}
+            </option>
+          ))}
+        </select>
+      </td>
+      <td className="py-2 pr-2 whitespace-nowrap">
         <input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" className={cell} />
-        <span className="ml-1 text-xs text-muted-foreground">{UNIT_LABEL[m.unit] ?? m.unit}</span>
+        <span className="ml-1 text-xs text-muted-foreground">{unitText}</span>
       </td>
       <td className="py-2 pr-2">
         {isFabric ? (
@@ -329,18 +479,22 @@ function ListRow({
       <td className="py-2 pr-2">
         <input value={threshold} onChange={(e) => setThreshold(e.target.value)} inputMode="decimal" className={cell} />
       </td>
-      <td className="py-2 pr-2">
+      <td className="py-2 pr-2 whitespace-nowrap">
         <input value={cost} onChange={(e) => setCost(e.target.value)} inputMode="decimal" className={cell} />
+        <span className="ml-1 text-xs text-muted-foreground">/{unitText}</span>
       </td>
       <td className="py-2 pr-2 text-xs">{money(Number(m.quantity) * Number(m.cost_per_unit))}</td>
-      <td className="py-2 text-right">
+      <td className="py-2 text-right whitespace-nowrap">
         <button
           disabled={!dirty}
           onClick={() =>
             onSave(m, {
-              quantity: Number(qty) || 0,
-              low_stock_threshold: Number(threshold) || 0,
-              cost_per_unit: Number(cost) || 0,
+              name: name.trim() || m.name,
+              category,
+              color_hex: hex || null,
+              quantity: fromDisplay(qty, u, scale),
+              low_stock_threshold: fromDisplay(threshold, u, scale),
+              cost_per_unit: costFromDisplay(cost, u, scale),
               ...(isFabric ? { width_cm: widthNum } : {}),
             })
           }
@@ -348,10 +502,7 @@ function ListRow({
         >
           Save
         </button>
-        <RestockButton
-          m={m}
-          onSave={(patch) => onSave(m, patch)}
-        />
+        <RestockButton m={m} scale={scale} onSave={(patch) => onSave(m, patch)} />
         {m.is_undyed ? <DyeButton from={m} /> : null}
         <button
           onClick={() => onDelete(m)}
@@ -367,7 +518,15 @@ function ListRow({
 
 /* ── Buy more stock: fabrics by length in metres, others by count ───────── */
 
-function RestockButton({ m, onSave }: { m: MaterialRow; onSave: (patch: Partial<MaterialRow>) => void }) {
+function RestockButton({
+  m,
+  onSave,
+  scale = "m",
+}: {
+  m: MaterialRow;
+  onSave: (patch: Partial<MaterialRow>) => void;
+  scale?: LengthScale;
+}) {
   const [open, setOpen] = useState(false);
   const isFabric = m.unit === "cm2";
   const [width, setWidth] = useState(m.width_cm == null ? "" : String(m.width_cm));
@@ -377,7 +536,8 @@ function RestockButton({ m, onSave }: { m: MaterialRow; onSave: (patch: Partial<
   const w = Number(width) || 0;
   const amt = Number(amount) || 0;
   // Fabric rolls are bought as length: cm² = width(cm) × length(cm).
-  const add = isFabric ? w * amt * 100 : amt;
+  const lenCm = scale === "m" ? amt * 100 : amt;
+  const add = isFabric ? w * lenCm : m.unit === "cm" ? lenCm : amt;
   const newQty = Number(m.quantity) + add;
   const cpu =
     add > 0 && Number(price) > 0
@@ -411,8 +571,8 @@ function RestockButton({ m, onSave }: { m: MaterialRow; onSave: (patch: Partial<
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             inputMode="decimal"
-            placeholder="length m"
-            aria-label={`Metres of ${m.name} bought`}
+            placeholder={`length ${scale}`}
+            aria-label={`Length of ${m.name} bought in ${scale}`}
             className="w-20 rounded border-2 border-foreground bg-card px-1 py-0.5"
           />
         </>
@@ -421,7 +581,7 @@ function RestockButton({ m, onSave }: { m: MaterialRow; onSave: (patch: Partial<
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
           inputMode="decimal"
-          placeholder={`add ${UNIT_LABEL[m.unit] ?? m.unit}`}
+          placeholder={`add ${m.unit === "cm" ? scale : (UNIT_LABEL[m.unit] ?? m.unit)}`}
           aria-label={`Units of ${m.name} bought`}
           className="w-20 rounded border-2 border-foreground bg-card px-1 py-0.5"
         />
@@ -448,7 +608,7 @@ function RestockButton({ m, onSave }: { m: MaterialRow; onSave: (patch: Partial<
         }}
         className="rounded-full bg-primary px-2 py-0.5 font-bold text-primary-foreground disabled:opacity-40"
       >
-        +{add > 0 ? Math.round(add).toLocaleString() : "…"} {UNIT_LABEL[m.unit] ?? m.unit}
+        +{add > 0 ? toDisplay(add, m.unit, scale) : "…"} {displayUnit(m.unit, scale)}
       </button>
       <button onClick={() => setOpen(false)} className="font-bold">
         ✕
@@ -649,23 +809,32 @@ function AddMaterialForm({
 
 function MaterialCard({
   material,
+  scale,
   categories,
   onSave,
   onDelete,
 }: {
   material: MaterialRow;
+  scale: LengthScale;
   categories: string[];
   onSave: (patch: Partial<MaterialRow>) => void;
   onDelete: () => void;
 }) {
+  const u = material.unit;
   const [name, setName] = useState(material.name);
   const [category, setCategory] = useState(material.category);
-  const [qty, setQty] = useState(String(material.quantity));
+  const [qty, setQty] = useState(toDisplay(material.quantity, material.unit, scale));
   const isFabric = material.unit === "cm2";
+  const [hex, setHex] = useState(material.color_hex ?? "");
   const [width, setWidth] = useState(material.width_cm == null ? "" : String(material.width_cm));
   const widthNum = isFabric && width.trim() !== "" ? Number(width) : null;
-  const [threshold, setThreshold] = useState(String(material.low_stock_threshold));
-  const [cost, setCost] = useState(String(material.cost_per_unit));
+  const [threshold, setThreshold] = useState(toDisplay(material.low_stock_threshold, material.unit, scale));
+  const [cost, setCost] = useState(costToDisplay(material.cost_per_unit, material.unit, scale));
+  useEffect(() => {
+    setQty(toDisplay(material.quantity, material.unit, scale));
+    setThreshold(toDisplay(material.low_stock_threshold, material.unit, scale));
+    setCost(costToDisplay(material.cost_per_unit, material.unit, scale));
+  }, [scale, material.quantity, material.low_stock_threshold, material.cost_per_unit, material.unit]);
   const [supplier, setSupplier] = useState(material.supplier_name);
   const [phone, setPhone] = useState(material.supplier_phone);
   const dirty =
@@ -673,9 +842,10 @@ function MaterialCard({
     category !== material.category ||
     supplier !== material.supplier_name ||
     phone !== material.supplier_phone ||
-    Number(qty) !== Number(material.quantity) ||
-    Number(threshold) !== Number(material.low_stock_threshold) ||
-    Number(cost) !== Number(material.cost_per_unit) ||
+    qty !== toDisplay(material.quantity, u, scale) ||
+    threshold !== toDisplay(material.low_stock_threshold, u, scale) ||
+    cost !== costToDisplay(material.cost_per_unit, u, scale) ||
+    hex !== (material.color_hex ?? "") ||
     (isFabric && (material.width_cm ?? null) !== widthNum);
   const low = isLow(material);
   const input = "w-full rounded-lg border-3 border-foreground bg-card px-2 py-1";
@@ -687,6 +857,13 @@ function MaterialCard({
       }`}
     >
       <div className="flex items-start justify-between gap-2">
+        <input
+          type="color"
+          value={hex || "#ffffff"}
+          onChange={(e) => setHex(e.target.value)}
+          aria-label={`Colour swatch for ${material.name}`}
+          className="h-8 w-8 shrink-0 cursor-pointer rounded-full border-3 border-foreground bg-card p-0"
+        />
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -701,7 +878,7 @@ function MaterialCard({
 
       <div className="mt-3 grid grid-cols-3 gap-2 text-xs font-semibold">
         <label className="space-y-1">
-          <span className="block opacity-70">In stock ({UNIT_LABEL[material.unit] ?? material.unit})</span>
+          <span className="block opacity-70">In stock ({displayUnit(u, scale)})</span>
           <input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" className={input} />
         </label>
         <label className="space-y-1">
@@ -709,7 +886,7 @@ function MaterialCard({
           <input value={threshold} onChange={(e) => setThreshold(e.target.value)} inputMode="decimal" className={input} />
         </label>
         <label className="space-y-1">
-          <span className="block opacity-70">Cost / unit</span>
+          <span className="block opacity-70">₹ per {displayUnit(u, scale)}</span>
           <input value={cost} onChange={(e) => setCost(e.target.value)} inputMode="decimal" className={input} />
         </label>
         {isFabric ? (
@@ -743,7 +920,7 @@ function MaterialCard({
           Value {money(Number(material.quantity) * Number(material.cost_per_unit))}
         </span>
         <div className="flex gap-2">
-          <RestockButton m={material} onSave={(patch) => onSave(patch)} />
+          <RestockButton m={material} scale={scale} onSave={(patch) => onSave(patch)} />
           <button onClick={onDelete} className="rounded-full border-3 border-foreground bg-card px-3 py-1 font-bold">
             Delete
           </button>
@@ -755,9 +932,10 @@ function MaterialCard({
                 category,
                 supplier_name: supplier,
                 supplier_phone: phone,
-                quantity: Number(qty) || 0,
-                low_stock_threshold: Number(threshold) || 0,
-                cost_per_unit: Number(cost) || 0,
+                quantity: fromDisplay(qty, u, scale),
+                low_stock_threshold: fromDisplay(threshold, u, scale),
+                cost_per_unit: costFromDisplay(cost, u, scale),
+                color_hex: hex || null,
                 ...(isFabric ? { width_cm: widthNum } : {}),
               })
             }
