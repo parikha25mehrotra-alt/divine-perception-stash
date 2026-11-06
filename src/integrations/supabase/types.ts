@@ -86,6 +86,7 @@ export type Database = {
           main_fabric_id: number | null
           name: string
           notes: string
+          thread_material_id: number | null
           updated_at: string
         }
         Insert: {
@@ -102,6 +103,7 @@ export type Database = {
           main_fabric_id?: number | null
           name: string
           notes?: string
+          thread_material_id?: number | null
           updated_at?: string
         }
         Update: {
@@ -118,6 +120,7 @@ export type Database = {
           main_fabric_id?: number | null
           name?: string
           notes?: string
+          thread_material_id?: number | null
           updated_at?: string
         }
         Relationships: [

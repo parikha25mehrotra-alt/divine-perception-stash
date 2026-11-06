@@ -1,0 +1,2 @@
+ALTER TABLE public.designs ADD COLUMN thread_material_id bigint;
+COMMENT ON COLUMN public.designs.thread_material_id IS 'Optional thread override; when empty, order deductions match the foldover elastic colour.';
