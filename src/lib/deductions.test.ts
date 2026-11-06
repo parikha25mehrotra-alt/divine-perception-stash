@@ -18,6 +18,7 @@ const design: DesignRef = {
   band_fabric_id: 179,
   foldover_elastic_id: 148,
   band_elastic_id: 149,
+  thread_material_id: null,
   bra_pattern_id: 1,
   brief_pattern_id: 2,
 };
@@ -29,6 +30,9 @@ const materials: MaterialRef[] = [
   { id: 179, name: "Band", category: "band_fabric", quantity: 100000 },
   { id: 148, name: "Foldover", category: "foldover_elastic", quantity: 100000 },
   { id: 149, name: "Band elastic", category: "band_elastic", quantity: 100000 },
+  { id: 148, name: "Pink 1", category: "foldover_elastic", quantity: 100000 },
+  { id: 90, name: "Pink 1", category: "thread", quantity: 100000 },
+  { id: 25, name: "White 1", category: "thread", quantity: 100000 },
 ];
 
 const patterns: PatternRef[] = [
@@ -105,6 +109,24 @@ describe("latest pattern chart deductions", () => {
       : p);
     const result = planDeductions("brief", "2", 1, design, materials, noWastage, changed);
     expect(result.find((d) => d.label === "Main fabric")?.amount).toBe(999);
+  });
+
+  it("matches thread to the elastic colour instead of defaulting to White 1", () => {
+    const cost: CostSettings = {
+      ...noWastage,
+      items: [{ id: "thread", label: "Thread", materialId: 25, amount: 0.5, per: "piece", enabled: true }],
+    };
+    const result = planDeductions("brief", "2", 1, design, materials, cost, patterns);
+    expect(result.find((d) => d.label === "Thread")).toMatchObject({ materialId: 90, amount: 0.5 });
+  });
+
+  it("uses a design's explicit thread override", () => {
+    const cost: CostSettings = {
+      ...noWastage,
+      items: [{ id: "thread", label: "Thread", materialId: 90, amount: 0.5, per: "piece", enabled: true }],
+    };
+    const result = planDeductions("brief", "2", 1, { ...design, thread_material_id: 25 }, materials, cost, patterns);
+    expect(result.find((d) => d.label === "Thread")).toMatchObject({ materialId: 25, amount: 0.5 });
   });
 
   it("does not invent a fabric recipe for a missing chart size", () => {

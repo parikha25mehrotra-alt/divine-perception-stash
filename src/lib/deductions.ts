@@ -22,6 +22,7 @@ export type DesignRef = {
   band_fabric_id: number | null;
   foldover_elastic_id: number | null;
   band_elastic_id: number | null;
+  thread_material_id: number | null;
   bra_pattern_id: number | null;
   brief_pattern_id: number | null;
 };
@@ -207,15 +208,24 @@ export function planDeductions(
     push(byCategoryName("sticker_brief", size), 1, `Size sticker ${size}`);
   }
 
-  // Shared finishing items — driven by your cost settings. "Per order" items are
-  // deducted once per order, no matter how many pieces are in it.
+  // Shared finishing items — driven by your cost settings. Thread belongs to
+  // the design: use its override, otherwise match the foldover elastic colour.
+  const elasticColour = materials.find((m) => m.id === design.foldover_elastic_id)?.name.trim().toLowerCase();
+  const matchingThread = elasticColour
+    ? materials.find((m) => m.category === "thread" && m.name.trim().toLowerCase() === elasticColour)?.id ?? null
+    : null;
+  const materialForItem = (item: CostItem) => {
+    if (item.id !== "thread") return item.materialId;
+    return design.thread_material_id ?? matchingThread;
+  };
   for (const i of cost.items) {
     if (!i.enabled) continue;
+    const materialId = materialForItem(i);
     if (i.per === "order") {
-      if (!i.materialId || !i.amount) continue;
-      out.push({ materialId: i.materialId, amount: i.amount, label: i.label });
+      if (!materialId || !i.amount) continue;
+      out.push({ materialId, amount: i.amount, label: i.label });
     } else {
-      push(i.materialId, i.amount, i.label);
+      push(materialId, i.amount, i.label);
     }
   }
   return out.filter((d) => d.label !== "");

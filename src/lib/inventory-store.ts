@@ -36,6 +36,7 @@ export type DesignRow = {
   band_fabric_id: number | null;
   foldover_elastic_id: number | null;
   band_elastic_id: number | null;
+  thread_material_id: number | null;
   bra_pattern_id: number | null;
   brief_pattern_id: number | null;
   active: boolean;

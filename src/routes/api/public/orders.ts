@@ -67,7 +67,7 @@ export const Route = createFileRoute("/api/public/orders")({
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const [{ data: designs }, { data: materials }, { data: settingsRow }, { data: patterns }] = await Promise.all([
-          supabaseAdmin.from("designs").select("id, name, main_fabric_id, inner_fabric_id, closure_fabric_id, band_fabric_id, foldover_elastic_id, band_elastic_id, bra_pattern_id, brief_pattern_id, active"),
+          supabaseAdmin.from("designs").select("id, name, main_fabric_id, inner_fabric_id, closure_fabric_id, band_fabric_id, foldover_elastic_id, band_elastic_id, thread_material_id, bra_pattern_id, brief_pattern_id, active"),
           supabaseAdmin.from("materials").select("id, name, category, quantity"),
           supabaseAdmin.from("app_settings").select("value").eq("key", "cost").maybeSingle(),
           supabaseAdmin.from("patterns").select("id, product_type, area_chart, hardware"),
