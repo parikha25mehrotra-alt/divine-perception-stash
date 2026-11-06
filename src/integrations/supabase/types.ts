@@ -473,6 +473,18 @@ export type Database = {
         }
         Returns: string
       }
+      log_returned_order: {
+        Args: {
+          p_channel: string
+          p_design_id: number
+          p_external_ref?: string
+          p_notes: string
+          p_product_type: string
+          p_quantity: number
+          p_size: string
+        }
+        Returns: string
+      }
       mark_order_returned: { Args: { p_order_id: string }; Returns: boolean }
     }
     Enums: {
