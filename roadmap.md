@@ -9,5 +9,7 @@
 - [ ] Remove the redundant "Closure / band fabric" category — band and closure fabrics now have separate entries; migrate any rows using it.
 - [ ] Remember fabric width per material; stock entries add length in metres (e.g. width 50 cm + 1.5 m → cm² auto-computed). Allow setting width for existing fabrics that lack it.
 - [ ] Track orders that were returned or partially finished (from Rose) so future orders can reuse an unfinished piece or repeat an already-made size.
+- [ ] Track returned Flipkart and personal orders in ready-made stock; allow later orders to use returned pieces without deducting raw materials again.
+- [ ] Use each design's latest synced area chart for every new manual and Rose order; show the exact itemized deductions before recording.
 - [ ] Include closure fabric usage (~200 cm² per bra) in cost/deduction calculations everywhere.
 - [ ] Easier purchase entry: buy fabrics "as purchased" (e.g. 20 m of undyed closure fabric at ₹70/m) without manual cm² math — propose and implement the best flow.
