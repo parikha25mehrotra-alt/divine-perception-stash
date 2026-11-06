@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   DEFAULT_COST_SETTINGS,
   normalizeCostSettings,
+  patternRecipe,
   planDeductions,
 } from "./deductions";
 import type { CostSettings } from "./deductions";
@@ -71,6 +72,19 @@ export type OrderRow = {
   notes: string;
   fabric_used: number;
   status: string;
+  external_ref: string | null;
+  returned_to_ready_made: boolean;
+};
+
+export type ReadyMadeRow = {
+  id: number;
+  design_id: number;
+  design_name: string;
+  product_type: "bra" | "brief";
+  size: string;
+  quantity: number;
+  source: string;
+  updated_at: string;
 };
 
 export type SyncRow = {
@@ -85,6 +99,7 @@ export type SyncRow = {
 
 const db = supabase as unknown as {
   from: (t: string) => any;
+  rpc: (fn: string, args: Record<string, unknown>) => any;
 };
 
 /* ── Shelves (categories grouped for navigation) ─────────────────────────── */
@@ -223,6 +238,22 @@ export function useOrders() {
         .select("*")
         .order("created_at", { ascending: false })
         .limit(200);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+export function useReadyMadeInventory() {
+  return useQuery({
+    queryKey: ["ready_made_inventory"],
+    queryFn: async (): Promise<ReadyMadeRow[]> => {
+      const { data, error } = await db
+        .from("ready_made_inventory")
+        .select("*")
+        .gt("quantity", 0)
+        .order("design_name")
+        .order("size");
       if (error) throw error;
       return data ?? [];
     },
