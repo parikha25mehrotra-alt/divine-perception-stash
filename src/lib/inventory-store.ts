@@ -470,6 +470,8 @@ export function useRecordOrder() {
       status?: "completed" | "partial";
       /** New cutting, existing ready-made stock, or an already-cut unfinished piece. */
       fulfillment?: "materials" | "ready" | "unfinished";
+      /** The original partial order to complete, rather than creating a duplicate. */
+      unfinishedOrderId?: string;
     }) => {
       const status = input.status ?? "completed";
       const fulfillment = input.fulfillment ?? "materials";

@@ -61,6 +61,7 @@ function OrdersPage() {
   const [notes, setNotes] = useState("");
   const [fulfillment, setFulfillment] = useState<Fulfillment>("materials");
   const [orderStatus, setOrderStatus] = useState<"completed" | "partial">("completed");
+  const [unfinishedOrderId, setUnfinishedOrderId] = useState<string | null>(null);
 
   const design = designs.find((d) => d.id === designId) ?? designs[0];
   const sizes = productType === "bra" ? BRA_SIZES : INDIAN_BRIEF_SIZES;
@@ -85,13 +86,14 @@ function OrdersPage() {
     (fulfillment === "materials" && (!recipe || shortfall.length > 0)) ||
     (fulfillment === "ready" && readyQuantity < quantity);
 
-  const pickPiece = (nextDesign: DesignRow | undefined, type: string, nextSize: string, source: Fulfillment) => {
+  const pickPiece = (nextDesign: DesignRow | undefined, type: string, nextSize: string, source: Fulfillment, orderId?: string) => {
     if (nextDesign) setDesignId(nextDesign.id);
     const nextType = type === "brief" ? "brief" : "bra";
     setProductType(nextType);
     setSize(nextSize);
     setFulfillment(source);
     setOrderStatus("completed");
+    setUnfinishedOrderId(source === "unfinished" ? orderId ?? null : null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -110,6 +112,7 @@ function OrdersPage() {
         cost: costSettings,
         status: fulfillment === "materials" ? orderStatus : "completed",
         fulfillment,
+        unfinishedOrderId: fulfillment === "unfinished" ? unfinishedOrderId ?? undefined : undefined,
       },
       {
         onSuccess: () => {
@@ -332,7 +335,7 @@ function OrdersPage() {
                   <span className="font-semibold">{o.design_name}</span>
                   <span className="capitalize">{o.product_type} {o.size} × {o.quantity}</span>
                   <button
-                    onClick={() => pickPiece(designs.find((x) => x.id === o.design_id), o.product_type, o.size, "unfinished")}
+                    onClick={() => pickPiece(designs.find((x) => x.id === o.design_id), o.product_type, o.size, "unfinished", o.id)}
                     className="ml-auto rounded-full border-3 border-foreground bg-secondary px-3 py-1 text-xs font-bold"
                   >
                     Finish this
