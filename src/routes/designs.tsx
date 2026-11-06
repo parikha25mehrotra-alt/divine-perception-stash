@@ -99,6 +99,7 @@ function DesignsPage() {
   const [openId, setOpenId] = useState<number | null>(null);
   const [editId, setEditId] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
+  const [view, setView] = useState<"cards" | "list">("list");
 
   return (
     <AppShell>
@@ -109,12 +110,18 @@ function DesignsPage() {
             Tap a design to see its recipe, cost per piece and the sizes at risk.
           </p>
         </div>
-        <button
-          onClick={() => setAdding((a) => !a)}
-          className="rounded-full border-4 border-foreground bg-primary px-4 py-2 font-display text-lg text-primary-foreground shadow-pop transition-transform hover:-translate-y-0.5"
-        >
-          {adding ? "Cancel" : "+ New design"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-full border-3 border-foreground bg-background p-1 text-sm font-bold">
+            <button onClick={() => setView("list")} className={`rounded-full px-3 py-1 ${view === "list" ? "bg-secondary" : ""}`}>☷ List</button>
+            <button onClick={() => setView("cards")} className={`rounded-full px-3 py-1 ${view === "cards" ? "bg-secondary" : ""}`}>▦ Cards</button>
+          </div>
+          <button
+            onClick={() => setAdding((a) => !a)}
+            className="rounded-full border-4 border-foreground bg-primary px-4 py-2 font-display text-lg text-primary-foreground shadow-pop transition-transform hover:-translate-y-0.5"
+          >
+            {adding ? "Cancel" : "+ New design"}
+          </button>
+        </div>
       </div>
 
       {adding ? (
@@ -139,7 +146,39 @@ function DesignsPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      {view === "list" ? (
+        <div className="overflow-x-auto rounded-3xl border-4 border-foreground bg-card shadow-pop">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead className="border-b-3 border-foreground font-display">
+              <tr><th className="p-3">Design</th><th>Main fabric</th><th>Available</th><th>Thread</th><th>Active</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+              {designs.map((d) => {
+                const main = materials.find((m) => m.id === d.main_fabric_id);
+                const elastic = materials.find((m) => m.id === d.foldover_elastic_id);
+                const thread = d.thread_material_id
+                  ? materials.find((m) => m.id === d.thread_material_id)
+                  : materials.find((m) => m.category === "thread" && m.name.toLowerCase() === elastic?.name.toLowerCase());
+                return (
+                  <tr key={d.id} className="border-t-2 border-foreground/20">
+                    <td className="p-3"><strong>{d.name}</strong><span className="block text-xs text-muted-foreground">{d.notes}</span></td>
+                    <td>{main?.name ?? "—"}</td>
+                    <td>{Number(main?.quantity ?? 0).toLocaleString()} cm²</td>
+                    <td>{thread?.name ?? "No matching thread"}{!d.thread_material_id && thread ? <span className="block text-xs text-muted-foreground">matches elastic</span> : null}</td>
+                    <td><input aria-label={`${d.name} active`} type="checkbox" checked={d.active} onChange={(e) => updateDesign.mutate({ id: d.id, patch: { active: e.target.checked } })} /></td>
+                    <td className="space-x-1 whitespace-nowrap">
+                      <button onClick={() => { setOpenId(d.id); setView("cards"); }} className="rounded-full border-2 border-foreground bg-secondary px-2 py-1 text-xs font-bold">Recipe</button>
+                      <button onClick={() => { setEditId(d.id); setView("cards"); }} className="rounded-full border-2 border-foreground bg-accent px-2 py-1 text-xs font-bold">Edit</button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+
+      <div className={view === "list" ? "hidden" : "grid gap-4 md:grid-cols-2"}>
         {designs.map((d, i) => {
           const main = materials.find((m) => m.id === d.main_fabric_id);
           const cm2 = Number(main?.quantity ?? 0);

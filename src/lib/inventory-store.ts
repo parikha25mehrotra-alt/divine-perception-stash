@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
   DEFAULT_COST_SETTINGS,
+  costItemMaterial,
   normalizeCostSettings,
   patternRecipe,
   planDeductions,
@@ -371,16 +372,17 @@ export function useSaveCostSettings() {
 }
 
 /** Extra per-piece costs (thread, packaging, labels) driven by your settings. */
-export function extraCostLines(cost: CostSettings, materials: MaterialRow[]) {
+export function extraCostLines(cost: CostSettings, materials: MaterialRow[], design?: DesignRow) {
   const unit = (id: number | null) =>
     id ? Number(materials.find((m) => m.id === id)?.cost_per_unit ?? 0) : 0;
   const name = (id: number | null) => materials.find((m) => m.id === id)?.name ?? "—";
   const lines: { label: string; amount: number }[] = [];
   for (const i of cost.items) {
-    if (!i.enabled || !i.materialId) continue;
+    const materialId = costItemMaterial(i, design, materials);
+    if (!i.enabled || !materialId) continue;
     lines.push({
-      label: `${i.label} · ${i.amount} × ${name(i.materialId)}${i.per === "order" ? " (per order)" : ""}`,
-      amount: i.amount * unit(i.materialId),
+      label: `${i.label} · ${i.amount} × ${name(materialId)}${i.per === "order" ? " (per order)" : ""}`,
+      amount: i.amount * unit(materialId),
     });
   }
   return lines;

@@ -147,6 +147,15 @@ export function patternRecipe(
   return { pattern, row, chartSize };
 }
 
+export function costItemMaterial(item: CostItem, design: DesignRef | undefined, materials: MaterialRef[]) {
+  if (item.id !== "thread" || !design) return item.materialId;
+  if (design.thread_material_id) return design.thread_material_id;
+  const elasticColour = materials.find((m) => m.id === design.foldover_elastic_id)?.name.trim().toLowerCase();
+  return elasticColour
+    ? materials.find((m) => m.category === "thread" && m.name.trim().toLowerCase() === elasticColour)?.id ?? null
+    : null;
+}
+
 export function planDeductions(
   productType: "bra" | "brief",
   size: string,
@@ -208,19 +217,10 @@ export function planDeductions(
     push(byCategoryName("sticker_brief", size), 1, `Size sticker ${size}`);
   }
 
-  // Shared finishing items — driven by your cost settings. Thread belongs to
-  // the design: use its override, otherwise match the foldover elastic colour.
-  const elasticColour = materials.find((m) => m.id === design.foldover_elastic_id)?.name.trim().toLowerCase();
-  const matchingThread = elasticColour
-    ? materials.find((m) => m.category === "thread" && m.name.trim().toLowerCase() === elasticColour)?.id ?? null
-    : null;
-  const materialForItem = (item: CostItem) => {
-    if (item.id !== "thread") return item.materialId;
-    return design.thread_material_id ?? matchingThread;
-  };
+  // Shared finishing items — driven by your cost settings and design thread.
   for (const i of cost.items) {
     if (!i.enabled) continue;
-    const materialId = materialForItem(i);
+    const materialId = costItemMaterial(i, design, materials);
     if (i.per === "order") {
       if (!materialId || !i.amount) continue;
       out.push({ materialId, amount: i.amount, label: i.label });
