@@ -36,6 +36,13 @@
       "when": 1793956272931,
       "tag": "0004_per_design_thread_material",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793957390669,
+      "tag": "0005_material_color_hex",
+      "breakpoints": true
     }
   ]
 }

@@ -200,6 +200,7 @@ export type Database = {
       materials: {
         Row: {
           category: string
+          color_hex: string | null
           cost_per_unit: number
           created_at: string
           id: number
@@ -215,6 +216,7 @@ export type Database = {
         }
         Insert: {
           category: string
+          color_hex?: string | null
           cost_per_unit?: number
           created_at?: string
           id?: number
@@ -230,6 +232,7 @@ export type Database = {
         }
         Update: {
           category?: string
+          color_hex?: string | null
           cost_per_unit?: number
           created_at?: string
           id?: number
