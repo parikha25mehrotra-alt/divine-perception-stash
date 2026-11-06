@@ -4,6 +4,7 @@ import {
   normalizeCostSettings,
   patternRecipe,
   planDeductions,
+  type PatternRef,
 } from "@/lib/deductions";
 
 const incomingOrderSchema = z.object({
@@ -74,7 +75,7 @@ export const Route = createFileRoute("/api/public/orders")({
         const cost = normalizeCostSettings(settingsRow?.value);
         const designList = designs ?? [];
         const materialList = materials ?? [];
-        const patternList = patterns ?? [];
+        const patternList = (patterns ?? []) as unknown as PatternRef[];
 
         const results: Record<string, unknown>[] = [];
         for (const o of incoming) {
@@ -116,7 +117,7 @@ export const Route = createFileRoute("/api/public/orders")({
                 p_quantity: quantity,
                 p_channel: (o.channel ?? "rose").slice(0, 100),
                 p_notes: [o.notes ?? "", "via Rose Inventory Garden"].filter(Boolean).join(" · "),
-                p_external_ref: externalRef,
+                p_external_ref: externalRef ?? undefined,
               });
               if (error) throw error;
               results.push({ design: designName, size, quantity, ok: true, status: "returned_to_ready_stock", order_id: returnedId });
