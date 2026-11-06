@@ -28,7 +28,7 @@ const materials: MaterialRef[] = [
   { id: 1, name: "Inner", category: "inner_fabric", quantity: 100000 },
   { id: 186, name: "Closure", category: "closure_fabric", quantity: 100000 },
   { id: 179, name: "Band", category: "band_fabric", quantity: 100000 },
-  { id: 148, name: "Foldover", category: "foldover_elastic", quantity: 100000 },
+  { id: 148, name: "Pink 1", category: "foldover_elastic", quantity: 100000 },
   { id: 149, name: "Band elastic", category: "band_elastic", quantity: 100000 },
   { id: 90, name: "Pink 1", category: "thread", quantity: 100000 },
   { id: 25, name: "White 1", category: "thread", quantity: 100000 },

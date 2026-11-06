@@ -112,7 +112,7 @@ function OrdersPage() {
         cost: costSettings,
         status: fulfillment === "materials" ? orderStatus : "completed",
         fulfillment,
-        unfinishedOrderId: fulfillment === "unfinished" ? unfinishedOrderId ?? undefined : undefined,
+        ...(fulfillment === "unfinished" && unfinishedOrderId ? { unfinishedOrderId } : {}),
       },
       {
         onSuccess: () => {
