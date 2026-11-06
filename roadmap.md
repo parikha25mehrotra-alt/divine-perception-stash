@@ -8,6 +8,9 @@
 - [ ] Sync area charts from https://pattern-breath-master.lovable.app (pull its public designs/pieces/area-values into the Patterns library; update existing charts, add new patterns).
 - [ ] Remove the redundant "Closure / band fabric" category — band and closure fabrics now have separate entries; migrate any rows using it.
 - [ ] Remember fabric width per material; stock entries add length in metres (e.g. width 50 cm + 1.5 m → cm² auto-computed). Allow setting width for existing fabrics that lack it.
+- [ ] Lodge completed and unfinished orders manually and from Rose, using each design's latest synced area chart with an itemized preview.
+- [ ] Lodge returns manually and from Rose into ready-made stock; fulfil later orders from ready-made or unfinished pieces without deducting raw materials again.
+- [ ] Sync the corrected brief chart, including Indian size 2 (chart key 6), and verify manual and Rose order flows end to end.
 - [ ] Track orders that were returned or partially finished (from Rose) so future orders can reuse an unfinished piece or repeat an already-made size.
 - [ ] Track returned Flipkart and personal orders in ready-made stock; allow later orders to use returned pieces without deducting raw materials again.
 - [ ] Use each design's latest synced area chart for every new manual and Rose order; show the exact itemized deductions before recording.
