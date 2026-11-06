@@ -308,7 +308,7 @@ function DesignDetail({
   const [braSize, setBraSize] = useState("34C");
   const [briefSize, setBriefSize] = useState("12");
   const { data: cost = DEFAULT_COST_SETTINGS } = useCostSettings();
-  const extras = extraCostLines(cost, materials);
+  const extras = extraCostLines(cost, materials, design);
   const extrasTotal = extras.reduce((s, l) => s + l.amount, 0);
   const legacy = toLegacy(design);
   const legacyMats = toLegacyMaterials(materials);
@@ -316,6 +316,8 @@ function DesignDetail({
   const brief = calcBriefCostBreakdown(briefSize, legacy, legacyMats);
   const risk = getSizesAtRisk(fabricCm2, 5);
 
+  const elastic = materials.find((m) => m.id === design.foldover_elastic_id);
+  const matchedThread = materials.find((m) => m.category === "thread" && m.name.toLowerCase() === elastic?.name.toLowerCase());
   const parts: { label: string; id: number | null }[] = [
     { label: "Main fabric", id: design.main_fabric_id },
     { label: "Inner fabric", id: design.inner_fabric_id },
@@ -323,6 +325,7 @@ function DesignDetail({
     { label: "Band fabric", id: design.band_fabric_id },
     { label: "Foldover elastic", id: design.foldover_elastic_id },
     { label: "Band elastic", id: design.band_elastic_id },
+    { label: design.thread_material_id ? "Thread (chosen)" : "Thread (matches elastic)", id: design.thread_material_id ?? matchedThread?.id ?? null },
   ];
 
   return (
@@ -448,6 +451,7 @@ function DesignForm({
   const [notes, setNotes] = useState(design?.notes ?? "");
   const [braPatternId, setBraPatternId] = useState<number | null>(design?.bra_pattern_id ?? null);
   const [briefPatternId, setBriefPatternId] = useState<number | null>(design?.brief_pattern_id ?? null);
+  const [threadMaterialId, setThreadMaterialId] = useState<number | null>(design?.thread_material_id ?? null);
   const [parts, setParts] = useState<Record<PartKey, number | null>>({
     main_fabric_id: design?.main_fabric_id ?? null,
     inner_fabric_id: design?.inner_fabric_id ?? null,
@@ -470,6 +474,7 @@ function DesignForm({
           notes,
           bra_pattern_id: braPatternId,
           brief_pattern_id: briefPatternId,
+          thread_material_id: threadMaterialId,
           ...parts,
         });
       }}
@@ -523,6 +528,20 @@ function DesignForm({
               </option>
             ))}
           </select>
+        </label>
+        <label className="text-sm font-semibold">
+          Thread
+          <select
+            value={threadMaterialId ?? ""}
+            onChange={(e) => setThreadMaterialId(e.target.value ? Number(e.target.value) : null)}
+            className="mt-1 w-full rounded-xl border-3 border-foreground bg-background px-3 py-2 font-normal"
+          >
+            <option value="">— Match foldover elastic colour —</option>
+            {materials.filter((m) => m.category === "thread").map((m) => (
+              <option key={m.id} value={m.id}>{m.name}</option>
+            ))}
+          </select>
+          <span className="mt-1 block text-xs font-normal text-muted-foreground">Choose only when this design should not use its elastic-colour thread.</span>
         </label>
         {PART_FIELDS.map((f) => (
           <label key={f.key} className="text-sm font-semibold">
