@@ -19,19 +19,20 @@ export type Database = {
           created_at: string
           key: string
           updated_at: string
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           key: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Update: {
           created_at?: string
           key?: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -47,6 +48,7 @@ export type Database = {
           notes: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           api_mode?: string
@@ -89,6 +91,7 @@ export type Database = {
           thread_material_id: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           band_elastic_id?: number | null
@@ -154,6 +157,7 @@ export type Database = {
           sku: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           channel_id: string
@@ -214,6 +218,7 @@ export type Database = {
           updated_at: string
           width_cm: number | null
         }
+        ComputedFields: never
         Insert: {
           category: string
           color_hex?: string | null
@@ -264,6 +269,7 @@ export type Database = {
           size: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           channel?: string
           created_at?: string
@@ -299,9 +305,9 @@ export type Database = {
       patterns: {
         Row: {
           active: boolean
-          area_chart: Json
+          area_chart: NonNullable<Json>
           created_at: string
-          hardware: Json
+          hardware: NonNullable<Json>
           id: number
           name: string
           notes: string
@@ -309,11 +315,12 @@ export type Database = {
           source_url: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
-          area_chart?: Json
+          area_chart?: NonNullable<Json>
           created_at?: string
-          hardware?: Json
+          hardware?: NonNullable<Json>
           id?: number
           name: string
           notes?: string
@@ -323,9 +330,9 @@ export type Database = {
         }
         Update: {
           active?: boolean
-          area_chart?: Json
+          area_chart?: NonNullable<Json>
           created_at?: string
-          hardware?: Json
+          hardware?: NonNullable<Json>
           id?: number
           name?: string
           notes?: string
@@ -346,6 +353,7 @@ export type Database = {
           source: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           design_id: number
           design_name: string
@@ -384,6 +392,7 @@ export type Database = {
           status: string
           to_qty: number
         }
+        ComputedFields: never
         Insert: {
           channel_id: string
           created_at?: string
@@ -434,6 +443,7 @@ export type Database = {
           message: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           direction?: string
