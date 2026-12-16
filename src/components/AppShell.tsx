@@ -31,10 +31,11 @@ function SessionBadge() {
 const NAV = [
   { to: "/", label: "Dashboard", emoji: "✨" },
   { to: "/materials", label: "Materials", emoji: "🧺" },
+  { to: "/colours", label: "Colour grid", emoji: "🎨" },
   { to: "/designs", label: "Designs", emoji: "🦋" },
-  { to: "/patterns", label: "Patterns", emoji: "✂️" },
   { to: "/orders", label: "Orders", emoji: "📮" },
   { to: "/yield", label: "Yield", emoji: "📐" },
+  { to: "/patterns", label: "Patterns", emoji: "✂️" },
   { to: "/banners", label: "Banners", emoji: "🖼️" },
   { to: "/sync", label: "Sync", emoji: "🔮" },
   { to: "/settings", label: "Settings", emoji: "⚙️" },
@@ -50,39 +51,50 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 function AppShellInner({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <div className="pointer-events-none fixed inset-0 -z-10 opacity-70 [background:radial-gradient(circle_at_15%_10%,var(--color-accent)_0%,transparent_45%),radial-gradient(circle_at_85%_0%,var(--color-secondary)_0%,transparent_40%),radial-gradient(circle_at_50%_100%,var(--color-primary)_0%,transparent_45%)]" />
-      <header className="sticky top-0 z-30 border-b-4 border-foreground bg-card/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
+    <div className="min-h-screen bg-background text-foreground lg:flex">
+      <div className="pointer-events-none fixed inset-0 -z-10 opacity-60 [background:radial-gradient(circle_at_15%_10%,var(--color-accent)_0%,transparent_40%),radial-gradient(circle_at_85%_0%,var(--color-secondary)_0%,transparent_40%),radial-gradient(circle_at_50%_100%,var(--color-primary)_0%,transparent_45%)]" />
+
+      <aside className="sticky top-0 z-30 border-b-4 border-foreground bg-card/95 backdrop-blur lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r-4">
+        <div className="flex items-center gap-3 px-4 py-3 lg:py-6">
           <Link to="/" className="group flex items-center gap-2">
-            <span className="grid size-10 place-items-center rounded-full border-4 border-foreground bg-primary text-lg shadow-pop transition-transform group-hover:rotate-12">
+            <span className="grid size-10 place-items-center rounded-full border-4 border-foreground bg-primary text-lg text-primary-foreground shadow-pop-sm transition-transform group-hover:rotate-12">
               ✦
             </span>
             <span className="font-display text-xl leading-none tracking-tight">
               Divine Perception
-              <span className="block text-xs tracking-[0.35em] text-muted-foreground">11:11 STOCKROOM</span>
+              <span className="block text-[10px] tracking-[0.35em] text-muted-foreground">11:11 STOCKROOM</span>
             </span>
           </Link>
-          <nav className="ml-auto flex flex-wrap gap-2">
-            {NAV.map((n) => (
-              <Link
-                key={n.to}
-                to={n.to}
-                activeOptions={{ exact: n.to === "/" }}
-                className="rounded-full border-3 border-foreground bg-card px-3 py-1.5 text-sm font-semibold transition-transform hover:-translate-y-0.5 hover:bg-accent [&.active]:bg-primary [&.active]:text-primary-foreground [&.active]:shadow-pop"
-              >
-                <span className="mr-1">{n.emoji}</span>
-                {n.label}
-              </Link>
-            ))}
-          </nav>
+          <div className="ml-auto lg:hidden">
+            <SessionBadge />
+          </div>
+        </div>
+
+        <nav className="flex gap-2 overflow-x-auto px-4 pb-3 lg:flex-1 lg:flex-col lg:overflow-y-auto lg:pb-4">
+          {NAV.map((n) => (
+            <Link
+              key={n.to}
+              to={n.to}
+              activeOptions={{ exact: n.to === "/" }}
+              className="flex shrink-0 items-center gap-2 rounded-2xl border-3 border-foreground bg-card px-3 py-2 text-sm font-semibold transition-transform hover:translate-x-0.5 hover:bg-accent [&.active]:bg-primary [&.active]:text-primary-foreground [&.active]:shadow-pop-sm"
+            >
+              <span>{n.emoji}</span>
+              {n.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="hidden border-t-4 border-foreground px-4 py-4 lg:block">
           <SessionBadge />
         </div>
-      </header>
-      <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
-      <footer className="mx-auto max-w-6xl px-4 pb-10 pt-4 text-center text-xs text-muted-foreground">
-        Divine Perception 11:11 — raw material stockroom · numbers update live for everyone
-      </footer>
+      </aside>
+
+      <div className="min-w-0 flex-1">
+        <main className="mx-auto max-w-7xl px-4 py-8 lg:px-8">{children}</main>
+        <footer className="mx-auto max-w-7xl px-4 pb-10 pt-4 text-center text-xs text-muted-foreground lg:px-8">
+          Divine Perception 11:11 — raw material stockroom · numbers update live for everyone
+        </footer>
+      </div>
     </div>
   );
 }
