@@ -82,6 +82,36 @@ function BannerStudio() {
     }
   }
 
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Pick an image file");
+      return;
+    }
+    try {
+      await add.mutateAsync({
+        blob: file,
+        prompt: file.name.replace(/\.[^.]+$/, ""),
+        filename: file.name,
+        contentType: file.type,
+      });
+      toast.success("Banner uploaded and added to the rotation");
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
+  async function replace(id: string, caption: string, file: File | undefined) {
+    if (!file) return;
+    try {
+      await add.mutateAsync({ blob: file, prompt: caption, filename: file.name, contentType: file.type });
+      await remove.mutateAsync(id);
+      toast.success("Banner replaced");
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
   return (
     <AppShell>
       <h1 className="mb-1 font-display text-4xl">Banner studio</h1>
@@ -125,6 +155,23 @@ function BannerStudio() {
               {error}
             </p>
           ) : null}
+          <div className="mt-5 border-t-4 border-dashed border-foreground/30 pt-4">
+            <p className="mb-2 text-sm font-semibold">Or upload your own banner</p>
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border-4 border-foreground bg-accent px-5 py-2 font-display text-lg text-accent-foreground shadow-pop transition-transform hover:-translate-y-0.5">
+              {add.isPending ? "Uploading…" : "⬆ Upload image"}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                disabled={add.isPending}
+                onChange={(e) => {
+                  void upload(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <p className="mt-2 text-xs text-muted-foreground">Wide images work best (about 3:1, e.g. 1800 × 600).</p>
+          </div>
         </Panel>
 
         <Panel title="Preview & save" emoji="🖼️">
@@ -163,7 +210,15 @@ function BannerStudio() {
             {library.map((b) => (
               <div key={b.id} className="rounded-2xl border-4 border-foreground bg-background p-3 shadow-pop-sm">
                 <BannerThumb path={b.path} prompt={b.prompt} />
-                <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{b.prompt}</p>
+                <input
+                  defaultValue={b.prompt}
+                  aria-label="Banner caption"
+                  onBlur={(e) => {
+                    const v = e.target.value.trim();
+                    if (v !== b.prompt) update.mutate({ id: b.id, patch: { prompt: v } }, { onSuccess: () => toast.success("Caption saved") });
+                  }}
+                  className="mt-2 w-full rounded-lg border-3 border-foreground bg-card px-2 py-1 text-xs"
+                />
                 <div className="mt-2 flex items-center gap-2">
                   <label className="flex items-center gap-1 text-xs font-semibold">
                     <input
@@ -173,6 +228,18 @@ function BannerStudio() {
                     />
                     Rotate
                   </label>
+                  <label className="ml-auto cursor-pointer rounded-full border-3 border-foreground bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground">
+                    Replace
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        void replace(b.id, b.prompt, e.target.files?.[0]);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
                   <button
                     onClick={() => {
                       if (!confirm("Delete this banner?")) return;
@@ -181,7 +248,7 @@ function BannerStudio() {
                         onError: (e) => toast.error((e as Error).message),
                       });
                     }}
-                    className="ml-auto rounded-full border-3 border-foreground bg-destructive px-3 py-1 text-xs font-bold text-destructive-foreground"
+                    className="rounded-full border-3 border-foreground bg-destructive px-3 py-1 text-xs font-bold text-destructive-foreground"
                   >
                     Delete
                   </button>
