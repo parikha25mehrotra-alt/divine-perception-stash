@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import {
   colourFamily,
+  isColourName,
   costFromDisplay,
   costToDisplay,
   displayUnit,
@@ -65,7 +66,7 @@ function MaterialsPage() {
   const [query, setQuery] = useState("");
   const [lowOnly, setLowOnly] = useState(false);
   const [spareOnly, setSpareOnly] = useState(false);
-  const [view, setView] = useState<"cards" | "list">("list");
+    const view: "cards" | "list" = "list";
   const [adding, setAdding] = useState(false);
   const [scale, setScaleState] = useState<LengthScale>("cm");
   const [typeFilter, setTypeFilter] = useState<string>("all");
@@ -100,7 +101,7 @@ function MaterialsPage() {
   const shelfTypes = useMemo(() => [...new Set(shelfItems.map((m) => m.category))].sort(), [shelfItems]);
   const shelfColours = useMemo(
     () =>
-      [...new Set(shelfItems.filter((m) => typeFilter === "all" || m.category === typeFilter).map((m) => colourFamily(m.name)))].sort(
+      [...new Set(shelfItems.filter((m) => (typeFilter === "all" || m.category === typeFilter) && isColourName(m.name)).map((m) => colourFamily(m.name)))].sort(
         (a, b) => a.localeCompare(b),
       ),
     [shelfItems, typeFilter],
@@ -253,21 +254,7 @@ function MaterialsPage() {
             </button>
           ))}
         </div>
-        <div className="flex overflow-hidden rounded-full border-4 border-foreground bg-card text-sm font-bold">
-          <button
-            onClick={() => setView("list")}
-            className={`px-4 py-2 ${view === "list" ? "bg-secondary" : ""}`}
-          >
-            ☰ List
-          </button>
-          <button
-            onClick={() => setView("cards")}
-            className={`border-l-4 border-foreground px-4 py-2 ${view === "cards" ? "bg-secondary" : ""}`}
-          >
-            ▦ Cards
-          </button>
-        </div>
-      </div>
+     
 
       {isLoading ? (
         <Panel>
