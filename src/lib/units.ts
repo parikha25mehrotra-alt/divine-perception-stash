@@ -39,7 +39,12 @@ export function costFromDisplay(input: string, unit: string, scale: LengthScale,
   return (Number(input) || 0) / unitFactor(unit, scale, widthCm);
 }
 
-/** Colour family from a name like "Dusty Pink 3" → "Dusty Pink". */
+/** Colour family from a name like "Dusty Pink 3" or "Cream 2.A" → "Dusty Pink" / "Cream". */
 export function colourFamily(name: string): string {
-  return name.replace(/\s*\d+\s*$/, "").trim() || name;
+  return name.replace(/\s*\d+(\.[A-Za-z0-9]+)?\s*$/, "").trim() || name;
+}
+
+/** True only for colour-coded stock like "Green 2" or "Cream 2.B", not design fabrics like "Red Seaweed Main". */
+export function isColourName(name: string): boolean {
+  return /^[A-Za-z][A-Za-z ]*\s\d+(\.[A-Za-z0-9]+)?$/.test(name.trim());
 }
