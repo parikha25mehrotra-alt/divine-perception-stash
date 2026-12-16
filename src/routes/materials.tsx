@@ -66,7 +66,7 @@ function MaterialsPage() {
   const [query, setQuery] = useState("");
   const [lowOnly, setLowOnly] = useState(false);
   const [spareOnly, setSpareOnly] = useState(false);
-    const view: "cards" | "list" = "list";
+  const view: "cards" | "list" = "list";
   const [adding, setAdding] = useState(false);
   const [scale, setScaleState] = useState<LengthScale>("cm");
   const [typeFilter, setTypeFilter] = useState<string>("all");
@@ -254,7 +254,7 @@ function MaterialsPage() {
             </button>
           ))}
         </div>
-     
+      </div>
 
       {isLoading ? (
         <Panel>
@@ -447,7 +447,7 @@ function ListRow({
         </span>
       </td>
       <td className="py-2 pr-2">
-{categoryLabel(m.category)}
+        {categoryLabel(m.category)}
       </td>
       <td className="py-2 pr-2 whitespace-nowrap">
         <input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" className={cell} />
