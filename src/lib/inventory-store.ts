@@ -391,10 +391,28 @@ export function extraCostLines(cost: CostSettings, materials: MaterialRow[], des
 
 /* ── Mutations ───────────────────────────────────────────────────────────── */
 
+/** Stops two materials of the same type sharing a name (ignores capitals and extra spaces). */
+async function assertUniqueMaterial(name: string, category: string, exceptId?: number) {
+  const clean = name.trim().replace(/\s+/g, " ").toLowerCase();
+  const { data, error } = await db.from("materials").select("id, name").eq("category", category);
+  if (error) throw error;
+  const clash = ((data ?? []) as { id: number; name: string }[]).find(
+    (r) => r.id !== exceptId && r.name.trim().replace(/\s+/g, " ").toLowerCase() === clean,
+  );
+  if (clash) {
+    throw new Error(`"${clash.name}" already exists in ${categoryLabel(category)}. Restock that one instead of adding a copy.`);
+  }
+}
+
 export function useUpdateMaterial() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, patch }: { id: number; patch: Partial<MaterialRow> }) => {
+      if (patch.name !== undefined || patch.category !== undefined) {
+        const { data: current, error: readErr } = await db.from("materials").select("name, category").eq("id", id).single();
+        if (readErr) throw readErr;
+        await assertUniqueMaterial(patch.name ?? current.name, patch.category ?? current.category, id);
+      }
       const { error } = await db.from("materials").update(patch).eq("id", id);
       if (error) throw error;
     },
@@ -406,7 +424,8 @@ export function useCreateMaterial() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (row: Omit<MaterialRow, "id">) => {
-      const { error } = await db.from("materials").insert(row);
+      await assertUniqueMaterial(row.name, row.category);
+      const { error } = await db.from("materials").insert({ ...row, name: row.name.trim().replace(/\s+/g, " ") });
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["materials"] }),
