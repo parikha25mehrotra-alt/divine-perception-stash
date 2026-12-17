@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BannersRouteImport } from './routes/banners'
+import { Route as ColoursRouteImport } from './routes/colours'
 import { Route as DesignsRouteImport } from './routes/designs'
 import { Route as MaterialsRouteImport } from './routes/materials'
 import { Route as OrdersRouteImport } from './routes/orders'
@@ -30,6 +31,11 @@ const IndexRoute = IndexRouteImport.update({
 const BannersRoute = BannersRouteImport.update({
   id: '/banners',
   path: '/banners',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ColoursRoute = ColoursRouteImport.update({
+  id: '/colours',
+  path: '/colours',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DesignsRoute = DesignsRouteImport.update({
@@ -86,6 +92,7 @@ const ApiPublicOrdersRoute = ApiPublicOrdersRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/banners': typeof BannersRoute
+  '/colours': typeof ColoursRoute
   '/designs': typeof DesignsRoute
   '/materials': typeof MaterialsRoute
   '/orders': typeof OrdersRoute
@@ -100,6 +107,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/banners': typeof BannersRoute
+  '/colours': typeof ColoursRoute
   '/designs': typeof DesignsRoute
   '/materials': typeof MaterialsRoute
   '/orders': typeof OrdersRoute
@@ -115,6 +123,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/banners': typeof BannersRoute
+  '/colours': typeof ColoursRoute
   '/designs': typeof DesignsRoute
   '/materials': typeof MaterialsRoute
   '/orders': typeof OrdersRoute
@@ -131,6 +140,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/banners'
+    | '/colours'
     | '/designs'
     | '/materials'
     | '/orders'
@@ -145,6 +155,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/banners'
+    | '/colours'
     | '/designs'
     | '/materials'
     | '/orders'
@@ -159,6 +170,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/banners'
+    | '/colours'
     | '/designs'
     | '/materials'
     | '/orders'
@@ -174,6 +186,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BannersRoute: typeof BannersRoute
+  ColoursRoute: typeof ColoursRoute
   DesignsRoute: typeof DesignsRoute
   MaterialsRoute: typeof MaterialsRoute
   OrdersRoute: typeof OrdersRoute
@@ -200,6 +213,13 @@ declare module '@tanstack/react-router' {
       path: '/banners'
       fullPath: '/banners'
       preLoaderRoute: typeof BannersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/colours': {
+      id: '/colours'
+      path: '/colours'
+      fullPath: '/colours'
+      preLoaderRoute: typeof ColoursRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/designs': {
@@ -278,6 +298,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BannersRoute: BannersRoute,
+  ColoursRoute: ColoursRoute,
   DesignsRoute: DesignsRoute,
   MaterialsRoute: MaterialsRoute,
   OrdersRoute: OrdersRoute,

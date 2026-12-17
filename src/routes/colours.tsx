@@ -38,8 +38,7 @@ function ColoursPage() {
       if (!COLUMNS.some((c) => c.id === m.category) || !isColourName(m.name)) continue;
       const key = colourKey(m.name);
       const row = map.get(key) ?? { label: m.name.trim(), cells: {} };
-      if (!row.cells[m.category]) row.cells[m.category] = [];
-      row.cells[m.category].push(m);
+      row.cells[m.category] = [...(row.cells[m.category] ?? []), m];
       map.set(key, row);
     }
     const q = query.trim().toLowerCase();
@@ -111,7 +110,7 @@ function ColoursPage() {
   );
 }
 
-function StockCell({ items }: { items?: MaterialRow[] }) {
+function StockCell({ items }: { items: MaterialRow[] | undefined }) {
   if (!items || items.length === 0) return <span className="text-xs text-muted-foreground">—</span>;
   return (
     <div className="flex flex-col gap-1">

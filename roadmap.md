@@ -3,7 +3,7 @@
 - [x] Update the app palette to misty hot pink, lavender, green, and blue.
 - [x] Add in-app banner image generation and a saved library for later rotation.
 - [x] Receive order data from https://rose-inventory-garden.lovable.app (POST /api/public/orders, shared X-Gateway-Auth-Token, dedupes on order_id/external_id).
-- [ ] Record the supplied historical bra and brief orders using the Indian size charts; size 2 is now available, but those historical orders have not been entered.
+- [ ] Import the Dec 2026 handoff: record made and cancelled lingerie orders, deduct recorded cuts, add returns to ready-made stock, apply the answered fabric-only chart adjustments, and defer unavailable white band/closure fabric.
 - [ ] Give Rose the endpoint details: POST to /api/public/orders with header X-Gateway-Auth-Token (same key as fabric sync) and body { "orders": [{ "design", "product_type", "size", "quantity", "order_id", "status", "fulfillment" }] }.
 - [x] Sync area charts from https://pattern-breath-master.lovable.app, including Indian brief size 2 (chart key 6).
 - [ ] Remove the redundant "Closure / band fabric" category — band and closure fabrics now have separate entries; migrate any rows using it.
