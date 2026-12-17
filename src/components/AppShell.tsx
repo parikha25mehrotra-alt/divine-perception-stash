@@ -34,6 +34,7 @@ const NAV = [
   { to: "/colours", label: "Colour grid", emoji: "🎨" },
   { to: "/designs", label: "Designs", emoji: "🦋" },
   { to: "/orders", label: "Orders", emoji: "📮" },
+    { to: "/ready", label: "Ready-made", emoji: "📦" },
   { to: "/yield", label: "Yield", emoji: "📐" },
   { to: "/patterns", label: "Patterns", emoji: "✂️" },
   { to: "/banners", label: "Banners", emoji: "🖼️" },
