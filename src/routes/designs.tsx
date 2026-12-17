@@ -90,6 +90,14 @@ const PART_FIELDS = [
 
 type PartKey = (typeof PART_FIELDS)[number]["key"];
 
+/** Columns shown in the list view: each one only offers materials of its own type. */
+const LIST_PARTS = [
+  { key: "closure_fabric_id", label: "Closure fabric", category: "closure_fabric" },
+  { key: "band_fabric_id", label: "Band fabric", category: "band_fabric" },
+  { key: "foldover_elastic_id", label: "Foldover elastic", category: "foldover_elastic" },
+  { key: "band_elastic_id", label: "Band elastic", category: "band_elastic" },
+] as const;
+
 function DesignsPage() {
   const { data: designs = [] } = useDesigns();
   const { data: materials = [] } = useMaterials();
@@ -146,33 +154,81 @@ function DesignsPage() {
         </div>
       ) : null}
 
-      {view === "list" ? (
+           {view === "list" ? (
         <div className="overflow-x-auto rounded-3xl border-4 border-foreground bg-card shadow-pop">
-          <table className="w-full min-w-[760px] text-left text-sm">
+          <table className="w-full min-w-[1000px] text-left text-sm">
             <thead className="border-b-3 border-foreground font-display">
-              <tr><th className="p-3">Design</th><th>Main fabric</th><th>Available</th><th>Thread</th><th>Active</th><th>Actions</th></tr>
+              <tr>
+                <th className="p-3">Design</th>
+                {LIST_PARTS.map((p) => (
+                  <th key={p.key} className="px-2">{p.label}</th>
+                ))}
+                <th className="px-2">Active</th>
+                <th className="px-2">Actions</th>
+              </tr>
             </thead>
             <tbody>
-              {designs.map((d) => {
-                const main = materials.find((m) => m.id === d.main_fabric_id);
-                const elastic = materials.find((m) => m.id === d.foldover_elastic_id);
-                const thread = d.thread_material_id
-                  ? materials.find((m) => m.id === d.thread_material_id)
-                  : materials.find((m) => m.category === "thread" && m.name.toLowerCase() === elastic?.name.toLowerCase());
-                return (
-                  <tr key={d.id} className="border-t-2 border-foreground/20">
-                    <td className="p-3"><strong>{d.name}</strong><span className="block text-xs text-muted-foreground">{d.notes}</span></td>
-                    <td>{main?.name ?? "—"}</td>
-                    <td>{Number(main?.quantity ?? 0).toLocaleString()} cm²</td>
-                    <td>{thread?.name ?? "No matching thread"}{!d.thread_material_id && thread ? <span className="block text-xs text-muted-foreground">matches elastic</span> : null}</td>
-                    <td><input aria-label={`${d.name} active`} type="checkbox" checked={d.active} onChange={(e) => updateDesign.mutate({ id: d.id, patch: { active: e.target.checked } })} /></td>
-                    <td className="space-x-1 whitespace-nowrap">
-                      <button onClick={() => { setOpenId(d.id); setView("cards"); }} className="rounded-full border-2 border-foreground bg-secondary px-2 py-1 text-xs font-bold">Recipe</button>
-                      <button onClick={() => { setEditId(d.id); setView("cards"); }} className="rounded-full border-2 border-foreground bg-accent px-2 py-1 text-xs font-bold">Edit</button>
-                    </td>
-                  </tr>
-                );
-              })}
+              {designs.map((d) => (
+                <tr key={d.id} className="border-t-2 border-foreground/20 align-top">
+                  <td className="p-3">
+                    <strong>{d.name}</strong>
+                    <span className="block text-xs text-muted-foreground">{d.notes}</span>
+                  </td>
+                  {LIST_PARTS.map((p) => {
+                    const currentId = d[p.key];
+                    const current = materials.find((m) => m.id === currentId);
+                    const options = materials
+                      .filter((m) => m.category === p.category || m.id === currentId)
+                      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+                    const qty = Number(current?.quantity ?? 0);
+                    const low = current ? qty <= Number(current.low_stock_threshold) : false;
+                    return (
+                      <td key={p.key} className="px-2 py-3">
+                        <select
+                          aria-label={`${d.name} ${p.label}`}
+                          value={currentId ?? ""}
+                          disabled={updateDesign.isPending}
+                          onChange={(e) =>
+                            updateDesign.mutate(
+                              {
+                                id: d.id,
+                                patch: { [p.key]: e.target.value ? Number(e.target.value) : null } as Partial<DesignRow>,
+                              },
+                              {
+                                onSuccess: () => toast.success(`${d.name}: ${p.label.toLowerCase()} updated`),
+                                onError: (err) => toast.error((err as Error).message),
+                              },
+                            )
+                          }
+                          className="w-full max-w-44 rounded-xl border-3 border-foreground bg-background px-2 py-1 text-sm"
+                        >
+                          <option value="">— none —</option>
+                          {options.map((m) => (
+                            <option key={m.id} value={m.id}>{m.name}</option>
+                          ))}
+                        </select>
+                        <span className={`mt-1 block text-xs ${low ? "font-bold text-destructive" : "text-muted-foreground"}`}>
+                          {current
+                            ? `${qty.toLocaleString()} ${UNIT_LABEL[current.unit] ?? current.unit} left${low ? " · low" : ""}`
+                            : "not set"}
+                        </span>
+                      </td>
+                    );
+                  })}
+                  <td className="px-2 py-3">
+                    <input
+                      aria-label={`${d.name} active`}
+                      type="checkbox"
+                      checked={d.active}
+                      onChange={(e) => updateDesign.mutate({ id: d.id, patch: { active: e.target.checked } })}
+                    />
+                  </td>
+                  <td className="space-x-1 whitespace-nowrap px-2 py-3">
+                    <button onClick={() => { setOpenId(d.id); setView("cards"); }} className="rounded-full border-2 border-foreground bg-secondary px-2 py-1 text-xs font-bold">Recipe</button>
+                    <button onClick={() => { setEditId(d.id); setView("cards"); }} className="rounded-full border-2 border-foreground bg-accent px-2 py-1 text-xs font-bold">Edit</button>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
