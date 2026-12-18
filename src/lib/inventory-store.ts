@@ -524,7 +524,7 @@ export function useRecordOrder() {
             input.materials,
                       input.cost,
             input.patterns,
-            { inSet: input.inSet },
+            { inSet: input.inSet ?? false },
           );
       if (fulfillment === "materials" && !patternRecipe(input.productType, input.size, input.design, input.patterns)) {
         throw new Error(`No saved ${input.productType} chart for size ${input.size}. Sync Patterns before recording.`);
