@@ -382,7 +382,7 @@ export function extraCostLines(cost: CostSettings, materials: MaterialRow[], des
     const materialId = costItemMaterial(i, design, materials);
     if (!i.enabled || !materialId) continue;
     lines.push({
-      label: `${i.label} · ${i.amount} × ${name(materialId)}${i.per === "order" ? " (per order)" : ""}`,
+            label: `${i.label} · ${i.amount} × ${name(materialId)}${i.per === "order" ? " (per order)" : i.per === "set" ? " (per set)" : ""}`,
       amount: i.amount * unit(materialId),
     });
   }
@@ -494,7 +494,9 @@ export function useRecordOrder() {
       /** New cutting, existing ready-made stock, or an already-cut unfinished piece. */
       fulfillment?: "materials" | "ready" | "unfinished";
       /** The original partial order to complete, rather than creating a duplicate. */
-      unfinishedOrderId?: string;
+           unfinishedOrderId?: string;
+      /** Bra or brief that ships as part of a set. */
+      inSet?: boolean;
     }) => {
       const status = input.status ?? "completed";
       const fulfillment = input.fulfillment ?? "materials";
@@ -520,8 +522,9 @@ export function useRecordOrder() {
             input.quantity,
             input.design,
             input.materials,
-            input.cost,
+                      input.cost,
             input.patterns,
+            { inSet: input.inSet },
           );
       if (fulfillment === "materials" && !patternRecipe(input.productType, input.size, input.design, input.patterns)) {
         throw new Error(`No saved ${input.productType} chart for size ${input.size}. Sync Patterns before recording.`);
