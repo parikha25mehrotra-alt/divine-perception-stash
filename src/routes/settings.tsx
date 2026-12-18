@@ -47,7 +47,7 @@ function SettingsPage() {
   const updateItem = (id: string, patch: Partial<CostItem>) =>
     setForm((f) => ({ ...f, items: f.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) }));
   const removeItem = (id: string) => setForm((f) => ({ ...f, items: f.items.filter((i) => i.id !== id) }));
-  const addItem = (per: "piece" | "order") =>
+  const addItem = (per: CostItem["per"]) =>
     setForm((f) => ({
       ...f,
       items: [
@@ -56,12 +56,12 @@ function SettingsPage() {
       ],
     }));
 
-  const total = (per: "piece" | "order") =>
+  const total = (per: CostItem["per"]) =>
     form.items
       .filter((i) => i.enabled && i.per === per)
       .reduce((s, i) => s + i.amount * unitCost(i.materialId), 0);
 
-  const section = (per: "piece" | "order") => {
+  const section = (per: CostItem["per"]) => {
     const list = form.items.filter((i) => i.per === per);
     return (
       <div className="space-y-3">
@@ -240,7 +240,7 @@ function ItemRow({
         </select>
         <select
           value={item.per}
-          onChange={(e) => onChange({ per: e.target.value as "piece" | "order" })}
+          onChange={(e) => onChange({ per: e.target.value as CostItem["per"] })}
           className="rounded-lg border-3 border-foreground bg-card px-2 py-1"
         >
           <option value="piece">per piece</option>
