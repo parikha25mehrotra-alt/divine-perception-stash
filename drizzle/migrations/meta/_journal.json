@@ -64,6 +64,13 @@
       "when": 1797579794756,
       "tag": "0008_limit_stockroom_to_team_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797581228670,
+      "tag": "0009_restrict_sync_log_and_bind_banner_uploads",
+      "breakpoints": true
     }
   ]
 }
