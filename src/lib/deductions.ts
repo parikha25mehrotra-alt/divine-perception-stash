@@ -57,7 +57,9 @@ export type CostItem = {
   label: string;
   materialId: number | null;
   amount: number;
-  per: "piece" | "order";
+    per: "piece" | "order" | "set";
+  /** Leave this item out when the piece ships inside a set (the set's own packaging replaces it). */
+  skipInSet?: boolean;
   enabled: boolean;
 };
 
@@ -163,7 +165,8 @@ export function planDeductions(
   design: DesignRef,
   materials: MaterialRef[],
   cost: CostSettings = DEFAULT_COST_SETTINGS,
-  patterns: PatternRef[] = [],
+   patterns: PatternRef[] = [],
+  options: { inSet?: boolean } = {},
 ): Deduction[] {
   const out: Deduction[] = [];
   const push = (
@@ -218,8 +221,18 @@ export function planDeductions(
   }
 
   // Shared finishing items — driven by your cost settings and design thread.
+    // Shared finishing items — all chosen on the Settings page.
+  const inSet = !!options.inSet;
   for (const i of cost.items) {
     if (!i.enabled) continue;
+    if (i.per === "set") {
+      // Set packaging: once per set, counted on the bra only.
+      if (!inSet || productType !== "bra") continue;
+    } else if (inSet && i.skipInSet) {
+      continue; // replaced by the set's own packaging
+    } else if (inSet && i.per === "order" && productType === "brief") {
+      continue; // order packaging for a set is already counted on the bra
+    }
     const materialId = costItemMaterial(i, design, materials);
     if (i.per === "order") {
       if (!materialId || !i.amount) continue;
