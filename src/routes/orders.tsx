@@ -61,7 +61,7 @@ function OrdersPage() {
   const [notes, setNotes] = useState("");
   const [fulfillment, setFulfillment] = useState<Fulfillment>("materials");
   const [orderStatus, setOrderStatus] = useState<"completed" | "partial">("completed");
-  const [unfinishedOrderId, setUnfinishedOrderId] = useState<string | null>(null);
+  const [unfinishedOrderId, setUnfinishedOrderId] = useState<string | null>(null);   const [inSet, setInSet] = useState(false);
 
   const design = designs.find((d) => d.id === designId) ?? designs[0];
   const sizes = productType === "bra" ? BRA_SIZES : INDIAN_BRIEF_SIZES;
@@ -69,7 +69,7 @@ function OrdersPage() {
   const unfinished = orders.filter((o) => o.status === "partial");
   const recipe = design ? patternRecipe(productType, chosenSize, design, patterns) : null;
   const deductions = design && fulfillment === "materials"
-    ? planDeductions(productType, chosenSize, quantity, design, materials, costSettings, patterns)
+    ? planDeductions(productType, chosenSize, quantity, design, materials, costSettings, patterns, { inSet })
     : [];
   const cost = deductions.reduce((sum, d) => {
     const material = materials.find((m) => m.id === d.materialId);
@@ -111,7 +111,8 @@ function OrdersPage() {
         patterns,
         cost: costSettings,
         status: fulfillment === "materials" ? orderStatus : "completed",
-        fulfillment,
+               fulfillment,
+        inSet,
         ...(fulfillment === "unfinished" && unfinishedOrderId ? { unfinishedOrderId } : {}),
       },
       {
@@ -230,7 +231,18 @@ function OrdersPage() {
                   <option value="partial">Unfinished / partial — pick it up later</option>
                 </select>
               </label>
-            ) : null}
+                        ) : null}
+
+            <label className="flex items-center gap-2" htmlFor="order-in-set">
+              <input
+                id="order-in-set"
+                type="checkbox"
+                checked={inSet}
+                onChange={(e) => setInSet(e.target.checked)}
+                className="size-4"
+              />
+              <span>Part of a set — use the set packaging from Settings</span>
+            </label>
 
             <label className="space-y-1" htmlFor="order-channel">
               <span className="opacity-70">Where from</span>
