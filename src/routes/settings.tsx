@@ -80,10 +80,10 @@ function SettingsPage() {
           onClick={() => addItem(per)}
           className="w-full rounded-2xl border-3 border-dashed border-foreground bg-background px-3 py-2 text-sm font-semibold hover:bg-accent/30"
         >
-          + Add an item {per === "piece" ? "per piece" : "per order"}
+          + Add an item per {per}
         </button>
         <p className="text-right text-sm font-semibold">
-          Adds {money(total(per))} {per === "piece" ? "to every piece" : "to every order"}
+          Adds {money(total(per))} to every {per}
         </p>
       </div>
     );
@@ -150,12 +150,21 @@ function SettingsPage() {
               A fabric turns “low” once it can no longer make this many of the largest size.
             </p>
           </div>
+              </Panel>
+
+        <Panel title="Every set uses" emoji="🎁">
+          <p className="mb-3 text-xs text-muted-foreground">
+            Taken once per set (bra + brief), counted on the bra. Tick “Not used when the piece is part of a set”
+            on any single-piece item this replaces.
+          </p>
+          {section("set")}
         </Panel>
       </div>
 
       <div className="sticky bottom-4 mt-6 flex flex-wrap items-center gap-3 rounded-full border-4 border-foreground bg-card px-5 py-3 shadow-pop">
         <span className="text-sm">
-          A single bra or brief costs <b>{money(total("piece"))}</b> extra, plus <b>{money(total("order"))}</b> per order.
+                A single bra or brief costs <b>{money(total("piece"))}</b> extra, plus <b>{money(total("order"))}</b> per order
+          and <b>{money(total("set"))}</b> per set.
         </span>
         <button
           onClick={() => setForm(DEFAULT_COST_SETTINGS)}
@@ -235,9 +244,22 @@ function ItemRow({
           className="rounded-lg border-3 border-foreground bg-card px-2 py-1"
         >
           <option value="piece">per piece</option>
-          <option value="order">per order</option>
+                <option value="order">per order</option>
+          <option value="set">per set</option>
         </select>
       </div>
+      {item.per === "set" ? (
+        <p className="mt-2 text-xs text-muted-foreground">Taken once per set, counted on the bra.</p>
+      ) : (
+        <label className="mt-2 flex items-center gap-2 text-xs">
+          <input
+            type="checkbox"
+            checked={!!item.skipInSet}
+            onChange={(e) => onChange({ skipInSet: e.target.checked })}
+          />
+          <span>Not used when the piece is part of a set</span>
+        </label>
+      )}
     </div>
   );
 }
