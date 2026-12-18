@@ -16,11 +16,13 @@ import { Route as DesignsRouteImport } from './routes/designs'
 import { Route as MaterialsRouteImport } from './routes/materials'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as PatternsRouteImport } from './routes/patterns'
+import { Route as ReadyRouteImport } from './routes/ready'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SyncRouteImport } from './routes/sync'
 import { Route as YieldRouteImport } from './routes/yield'
 import { Route as ApiGenerateImageRouteImport } from './routes/api/generate-image'
 import { Route as ApiPublicFabricLevelsRouteImport } from './routes/api/public/fabric-levels'
+import { Route as ApiPublicLedgerIntakeRouteImport } from './routes/api/public/ledger-intake'
 import { Route as ApiPublicOrdersRouteImport } from './routes/api/public/orders'
 
 const IndexRoute = IndexRouteImport.update({
@@ -58,6 +60,11 @@ const PatternsRoute = PatternsRouteImport.update({
   path: '/patterns',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReadyRoute = ReadyRouteImport.update({
+  id: '/ready',
+  path: '/ready',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -83,6 +90,11 @@ const ApiPublicFabricLevelsRoute = ApiPublicFabricLevelsRouteImport.update({
   path: '/api/public/fabric-levels',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicLedgerIntakeRoute = ApiPublicLedgerIntakeRouteImport.update({
+  id: '/api/public/ledger-intake',
+  path: '/api/public/ledger-intake',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicOrdersRoute = ApiPublicOrdersRouteImport.update({
   id: '/api/public/orders',
   path: '/api/public/orders',
@@ -97,11 +109,13 @@ export interface FileRoutesByFullPath {
   '/materials': typeof MaterialsRoute
   '/orders': typeof OrdersRoute
   '/patterns': typeof PatternsRoute
+  '/ready': typeof ReadyRoute
   '/settings': typeof SettingsRoute
   '/sync': typeof SyncRoute
   '/yield': typeof YieldRoute
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/public/fabric-levels': typeof ApiPublicFabricLevelsRoute
+  '/api/public/ledger-intake': typeof ApiPublicLedgerIntakeRoute
   '/api/public/orders': typeof ApiPublicOrdersRoute
 }
 export interface FileRoutesByTo {
@@ -112,11 +126,13 @@ export interface FileRoutesByTo {
   '/materials': typeof MaterialsRoute
   '/orders': typeof OrdersRoute
   '/patterns': typeof PatternsRoute
+  '/ready': typeof ReadyRoute
   '/settings': typeof SettingsRoute
   '/sync': typeof SyncRoute
   '/yield': typeof YieldRoute
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/public/fabric-levels': typeof ApiPublicFabricLevelsRoute
+  '/api/public/ledger-intake': typeof ApiPublicLedgerIntakeRoute
   '/api/public/orders': typeof ApiPublicOrdersRoute
 }
 export interface FileRoutesById {
@@ -128,11 +144,13 @@ export interface FileRoutesById {
   '/materials': typeof MaterialsRoute
   '/orders': typeof OrdersRoute
   '/patterns': typeof PatternsRoute
+  '/ready': typeof ReadyRoute
   '/settings': typeof SettingsRoute
   '/sync': typeof SyncRoute
   '/yield': typeof YieldRoute
   '/api/generate-image': typeof ApiGenerateImageRoute
   '/api/public/fabric-levels': typeof ApiPublicFabricLevelsRoute
+  '/api/public/ledger-intake': typeof ApiPublicLedgerIntakeRoute
   '/api/public/orders': typeof ApiPublicOrdersRoute
 }
 export interface FileRouteTypes {
@@ -145,11 +163,13 @@ export interface FileRouteTypes {
     | '/materials'
     | '/orders'
     | '/patterns'
+    | '/ready'
     | '/settings'
     | '/sync'
     | '/yield'
     | '/api/generate-image'
     | '/api/public/fabric-levels'
+    | '/api/public/ledger-intake'
     | '/api/public/orders'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -160,11 +180,13 @@ export interface FileRouteTypes {
     | '/materials'
     | '/orders'
     | '/patterns'
+    | '/ready'
     | '/settings'
     | '/sync'
     | '/yield'
     | '/api/generate-image'
     | '/api/public/fabric-levels'
+    | '/api/public/ledger-intake'
     | '/api/public/orders'
   id:
     | '__root__'
@@ -175,11 +197,13 @@ export interface FileRouteTypes {
     | '/materials'
     | '/orders'
     | '/patterns'
+    | '/ready'
     | '/settings'
     | '/sync'
     | '/yield'
     | '/api/generate-image'
     | '/api/public/fabric-levels'
+    | '/api/public/ledger-intake'
     | '/api/public/orders'
   fileRoutesById: FileRoutesById
 }
@@ -191,11 +215,13 @@ export interface RootRouteChildren {
   MaterialsRoute: typeof MaterialsRoute
   OrdersRoute: typeof OrdersRoute
   PatternsRoute: typeof PatternsRoute
+  ReadyRoute: typeof ReadyRoute
   SettingsRoute: typeof SettingsRoute
   SyncRoute: typeof SyncRoute
   YieldRoute: typeof YieldRoute
   ApiGenerateImageRoute: typeof ApiGenerateImageRoute
   ApiPublicFabricLevelsRoute: typeof ApiPublicFabricLevelsRoute
+  ApiPublicLedgerIntakeRoute: typeof ApiPublicLedgerIntakeRoute
   ApiPublicOrdersRoute: typeof ApiPublicOrdersRoute
 }
 
@@ -250,6 +276,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PatternsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ready': {
+      id: '/ready'
+      path: '/ready'
+      fullPath: '/ready'
+      preLoaderRoute: typeof ReadyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings': {
       id: '/settings'
       path: '/settings'
@@ -285,6 +318,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicFabricLevelsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/ledger-intake': {
+      id: '/api/public/ledger-intake'
+      path: '/api/public/ledger-intake'
+      fullPath: '/api/public/ledger-intake'
+      preLoaderRoute: typeof ApiPublicLedgerIntakeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/orders': {
       id: '/api/public/orders'
       path: '/api/public/orders'
@@ -303,11 +343,13 @@ const rootRouteChildren: RootRouteChildren = {
   MaterialsRoute: MaterialsRoute,
   OrdersRoute: OrdersRoute,
   PatternsRoute: PatternsRoute,
+  ReadyRoute: ReadyRoute,
   SettingsRoute: SettingsRoute,
   SyncRoute: SyncRoute,
   YieldRoute: YieldRoute,
   ApiGenerateImageRoute: ApiGenerateImageRoute,
   ApiPublicFabricLevelsRoute: ApiPublicFabricLevelsRoute,
+  ApiPublicLedgerIntakeRoute: ApiPublicLedgerIntakeRoute,
   ApiPublicOrdersRoute: ApiPublicOrdersRoute,
 }
 export const routeTree = rootRouteImport
