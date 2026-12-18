@@ -23,6 +23,8 @@ const incomingOrderSchema = z.object({
   /** Alternative flags for Rose; the named fulfillment mode is preferred. */
   use_ready_made: z.boolean().optional(),
   deduct_materials: z.boolean().optional(),
+  /** Piece belongs to a set; also assumed when the order id starts with SET_. */
+  in_set: z.boolean().optional(),
 });
 
 const bodySchema = incomingOrderSchema.extend({
@@ -157,7 +159,9 @@ export const Route = createFileRoute("/api/public/orders")({
             const noNewCutting = fulfillment === "unfinished";
             const deductions = noNewCutting
               ? []
-              : planDeductions(productType, size, quantity, design, materialList, cost, patternList);
+                            : planDeductions(productType, size, quantity, design, materialList, cost, patternList, {
+                  inSet: o.in_set ?? /^SET_/i.test(externalRef ?? ""),
+                });
             if (!noNewCutting && !patternRecipe(productType, size, design, patternList)) {
               throw new Error(`No saved ${productType} chart for size ${size}; sync Patterns before posting this order`);
             }
