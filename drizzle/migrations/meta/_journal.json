@@ -50,6 +50,13 @@
       "when": 1797492573765,
       "tag": "0006_banner_images_storage_access",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797579020394,
+      "tag": "0007_restrict_stockroom_and_banner_access",
+      "breakpoints": true
     }
   ]
 }

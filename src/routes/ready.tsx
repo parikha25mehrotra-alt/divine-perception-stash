@@ -21,7 +21,8 @@ function sizeSort(a: string, b: string) {
   const ma = a.match(/^(\d+)([A-Z]+)$/i);
   const mb = b.match(/^(\d+)([A-Z]+)$/i);
   if (ma && mb) {
-    return Number(ma[1]) - Number(mb[1]) || BRA_CUPS.indexOf(ma[2].toUpperCase()) - BRA_CUPS.indexOf(mb[2].toUpperCase());
+    return Number(ma[1] ?? 0) - Number(mb[1] ?? 0) ||
+      BRA_CUPS.indexOf(ma[2]?.toUpperCase() ?? "") - BRA_CUPS.indexOf(mb[2]?.toUpperCase() ?? "");
   }
   return Number(a) - Number(b) || a.localeCompare(b);
 }
@@ -60,8 +61,8 @@ function ReadyPage() {
     if (piece === "brief") return INDIAN_BRIEF_SIZES;
     const s = new Set<string>();
     for (const k of [...stock.keys(), ...demand.keys()]) {
-      const [, p, size] = k.split("|");
-      if (p === "bra") s.add(size);
+      const parts = k.split("|");
+      if (parts[1] === "bra" && parts[2]) s.add(parts[2]);
     }
     return [...s].sort(sizeSort);
   }, [piece, stock, demand]);
