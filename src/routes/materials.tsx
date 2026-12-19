@@ -562,7 +562,7 @@ function RestockButton({
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             inputMode="decimal"
-            placeholder={`length ${scale}`}
+            placeholder={`roll length ${scale}`}
             aria-label={`Length of ${m.name} bought in ${scale}`}
             className="w-20 rounded border-2 border-foreground bg-card px-1 py-0.5"
           />
