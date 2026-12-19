@@ -36,7 +36,7 @@ import {
   useMaterials,
   useOrders,
 } from "@/lib/inventory-store";
-import { getDesignYield, getFabricTier } from "@/lib/inventory-data";
+import { getDesignYield, getFabricTier } from "@/lib/inventory-data"; import { fabricMetres } from "@/lib/units";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -213,7 +213,7 @@ function Dashboard() {
                 >
                   <span className={`size-3 rounded-full border-2 border-foreground ${colour}`} />
                   <span className="w-36 font-semibold">{d.name}</span>
-                  <span className="text-xs text-muted-foreground">{cm2.toLocaleString()} cm²</span>
+                  <span className="text-xs text-muted-foreground">{fabricMetres(cm2)} · {cm2.toLocaleString()} cm²</span>
                   <span className="ml-auto text-xs">
                     {y.minBra}–{y.maxBra} bras · {y.minBrief}–{y.maxBrief} briefs
                   </span>
