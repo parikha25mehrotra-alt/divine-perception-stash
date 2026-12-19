@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
+import { fabricMetres } from "@/lib/units";
 import {
   DEFAULT_COST_SETTINGS,
   UNIT_LABEL,
@@ -271,7 +272,7 @@ function DesignsPage() {
 
               <div className="mt-3 grid grid-cols-4 gap-2 text-center text-xs font-bold">
                 <div className="rounded-xl border-3 border-foreground bg-background py-2">
-                  <span className="block text-lg">{cm2.toLocaleString()}</span>cm²
+                  <span className="block text-lg">{fabricMetres(cm2)}</span>                   {cm2.toLocaleString()} cm²
                 </div>
                 <div className="rounded-xl border-3 border-foreground bg-background py-2">
                   <span className="block text-lg">
