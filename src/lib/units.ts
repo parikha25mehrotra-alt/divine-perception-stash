@@ -1,18 +1,29 @@
 // Display scale for stock: stored values are always cm / cm² (or pieces).
 export type LengthScale = "cm" | "m";
 
+/**
+ * Every fabric is viewed at this one width so amounts compare across fabrics.
+ * Each material's own roll width is still saved and used when you restock.
+ */
+export const FABRIC_VIEW_WIDTH_CM = 100;
+
+/** cm² → metres of a FABRIC_VIEW_WIDTH_CM-wide strip, e.g. "2.28 m @100cm". */
+export function fabricMetres(cm2: number): string {
+  const m = Number(cm2) / (FABRIC_VIEW_WIDTH_CM * 100);
+  return `${(Math.round(m * 100) / 100).toLocaleString()} m @${FABRIC_VIEW_WIDTH_CM}cm`;
+}
+
 /** How many stored units fit in one displayed unit. */
-export function unitFactor(unit: string, scale: LengthScale, widthCm?: number | null): number {
+export function unitFactor(unit: string, scale: LengthScale, _widthCm?: number | null): number {
   if (scale === "cm") return 1;
-  // Fabric with a known roll width is shown as running metres of that roll.
-  if (unit === "cm2" && widthCm && widthCm > 0) return widthCm * 100;
-  if (unit === "cm2") return 10_000; // 1 m² = 10,000 cm²
+  // Fabric is shown as metres at the common view width, not each roll's own width.
+  if (unit === "cm2") return FABRIC_VIEW_WIDTH_CM * 100;
   if (unit === "cm") return 100; // 1 m = 100 cm
   return 1;
 }
 
-export function displayUnit(unit: string, scale: LengthScale, widthCm?: number | null): string {
-  if (unit === "cm2") return scale === "m" ? (widthCm && widthCm > 0 ? "m" : "m²") : "cm²";
+export function displayUnit(unit: string, scale: LengthScale, _widthCm?: number | null): string {
+  if (unit === "cm2") return scale === "m" ? `m @${FABRIC_VIEW_WIDTH_CM}cm` : "cm²";
   if (unit === "cm") return scale === "m" ? "m" : "cm";
   if (unit === "count") return "pcs";
   return unit;
