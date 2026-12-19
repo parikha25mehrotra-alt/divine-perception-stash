@@ -8,6 +8,6 @@ describe("cm / m conversion", () => {
   it("leaves pieces unchanged", () => expect(fromDisplay("7", "count", "m")).toBe(7));
   it("₹0.01/cm² shows as ₹100/m²", () => expect(costToDisplay(0.01, "cm2", "m")).toBe("100"));
   it("₹5/m elastic saves as ₹0.05/cm", () => expect(costFromDisplay("5", "cm", "m")).toBe(0.05));
-  it("150 cm-wide fabric: 30,000 cm² shows as 2 m", () => expect(toDisplay(30000, "cm2", "m", 150)).toBe("2"));
+  it("30,000 cm² of a 150 cm roll shows as 3 m @100cm", () => expect(toDisplay(30000, "cm2", "m", 150)).toBe("3"));
   it("groups colour families", () => expect(colourFamily("White 1")).toBe("White"));
 });
