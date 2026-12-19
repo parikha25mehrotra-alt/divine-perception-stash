@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppShell, Panel, Stat } from "@/components/AppShell";
-import { setYield, useDesigns, useMaterials } from "@/lib/inventory-store";
+import { setYield, useDesigns, useMaterials } from "@/lib/inventory-store"; import { fabricMetres } from "@/lib/units";
 
 /** Brief size normally sold with each bra band size. */
 const BAND_TO_BRIEF: Record<string, string> = {
@@ -104,7 +104,7 @@ function YieldPage() {
       </Panel>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <Stat label="Fabric left" value={`${cm2.toLocaleString()} cm²`} sub={fabric?.name ?? "—"} tone="secondary" />
+        <Stat label="Fabric left" value={fabricMetres(cm2)} sub={`${cm2.toLocaleString()} cm² · ${fabric?.name ?? "—"}`} tone="secondary" />
         <Stat label="Bras possible" value={`${y.minBra}–${y.maxBra}`} sub="largest → smallest size" tone="primary" />
         <Stat
           label="Briefs possible"
