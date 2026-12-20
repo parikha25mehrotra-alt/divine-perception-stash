@@ -28,6 +28,8 @@ function SessionBadge() {
   );
 }
 
+const LEDGER_URL = "https://divine-fabric-ledger.lovable.app";
+
 const NAV_GROUPS = [
   { label: "Today", items: [{ to: "/", label: "Dashboard", emoji: "✨" }] },
   {
@@ -48,14 +50,23 @@ const NAV_GROUPS = [
   },
   { label: "Orders", items: [{ to: "/orders", label: "Orders", emoji: "📮" }] },
   {
+    label: "Purchases",
+    items: [
+      { to: "/sync", label: "Ledger & sync", emoji: "🔮" },
+      { href: LEDGER_URL, label: "Open Fabric Ledger ↗", emoji: "📒" },
+    ],
+  },
+  {
     label: "More",
     items: [
       { to: "/banners", label: "Banners", emoji: "🖼️" },
-      { to: "/sync", label: "Sync", emoji: "🔮" },
       { to: "/settings", label: "Settings", emoji: "⚙️" },
     ],
   },
 ] as const;
+
+const NAV_LINK =
+  "flex shrink-0 items-center gap-2 border-b-4 border-transparent px-3 py-1.5 text-sm font-semibold text-foreground/80 transition-colors hover:bg-accent/30 hover:text-foreground lg:border-b-0 lg:border-l-4 [&.active]:border-accent [&.active]:bg-primary/10 [&.active]:text-primary";
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
@@ -92,17 +103,19 @@ function AppShellInner({ children }: { children: ReactNode }) {
               <p className="hidden px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.3em] text-muted-foreground lg:block">
                 {g.label}
               </p>
-              {g.items.map((n) => (
-                <Link
-                  key={n.to}
-                  to={n.to}
-                  activeOptions={{ exact: n.to === "/" }}
-                  className="flex shrink-0 items-center gap-2 border-b-4 border-transparent px-3 py-1.5 text-sm font-semibold text-foreground/80 transition-colors hover:bg-accent/30 hover:text-foreground lg:border-b-0 lg:border-l-4 [&.active]:border-accent [&.active]:bg-primary/10 [&.active]:text-primary"
-                >
-                  <span>{n.emoji}</span>
-                  {n.label}
-                </Link>
-              ))}
+                          {g.items.map((n) =>
+                "href" in n ? (
+                  <a key={n.href} href={n.href} target="_blank" rel="noreferrer" className={NAV_LINK}>
+                    <span>{n.emoji}</span>
+                    {n.label}
+                  </a>
+                ) : (
+                  <Link key={n.to} to={n.to} activeOptions={{ exact: n.to === "/" }} className={NAV_LINK}>
+                    <span>{n.emoji}</span>
+                    {n.label}
+                  </Link>
+                ),
+              )}
             </div>
           ))}
         </nav>
