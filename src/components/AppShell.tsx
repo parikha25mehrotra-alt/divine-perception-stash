@@ -28,18 +28,33 @@ function SessionBadge() {
   );
 }
 
-const NAV = [
-  { to: "/", label: "Dashboard", emoji: "✨" },
-  { to: "/materials", label: "Materials", emoji: "🧺" },
-  { to: "/colours", label: "Colour grid", emoji: "🎨" },
-  { to: "/designs", label: "Designs", emoji: "🦋" },
-  { to: "/orders", label: "Orders", emoji: "📮" },
-    { to: "/ready", label: "Ready-made", emoji: "📦" },
-  { to: "/yield", label: "Yield", emoji: "📐" },
-  { to: "/patterns", label: "Patterns", emoji: "✂️" },
-  { to: "/banners", label: "Banners", emoji: "🖼️" },
-  { to: "/sync", label: "Sync", emoji: "🔮" },
-  { to: "/settings", label: "Settings", emoji: "⚙️" },
+const NAV_GROUPS = [
+  { label: "Today", items: [{ to: "/", label: "Dashboard", emoji: "✨" }] },
+  {
+    label: "Stock",
+    items: [
+      { to: "/materials", label: "Materials", emoji: "🧺" },
+      { to: "/colours", label: "Colour grid", emoji: "🎨" },
+      { to: "/ready", label: "Ready-made", emoji: "📦" },
+    ],
+  },
+  {
+    label: "Make",
+    items: [
+      { to: "/designs", label: "Designs", emoji: "🦋" },
+      { to: "/yield", label: "Yield", emoji: "📐" },
+      { to: "/patterns", label: "Patterns", emoji: "✂️" },
+    ],
+  },
+  { label: "Orders", items: [{ to: "/orders", label: "Orders", emoji: "📮" }] },
+  {
+    label: "More",
+    items: [
+      { to: "/banners", label: "Banners", emoji: "🖼️" },
+      { to: "/sync", label: "Sync", emoji: "🔮" },
+      { to: "/settings", label: "Settings", emoji: "⚙️" },
+    ],
+  },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -53,12 +68,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 function AppShellInner({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background text-foreground lg:flex">
-      <div className="pointer-events-none fixed inset-0 -z-10 opacity-60 [background:radial-gradient(circle_at_15%_10%,var(--color-accent)_0%,transparent_40%),radial-gradient(circle_at_85%_0%,var(--color-secondary)_0%,transparent_40%),radial-gradient(circle_at_50%_100%,var(--color-primary)_0%,transparent_45%)]" />
+     
 
-      <aside className="sticky top-0 z-30 border-b-4 border-foreground bg-card/95 backdrop-blur lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r-4">
+           <aside className="sticky top-0 z-30 border-b-2 border-foreground bg-card/95 backdrop-blur lg:flex lg:h-screen lg:w-56 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r-2">
         <div className="flex items-center gap-3 px-4 py-3 lg:py-6">
           <Link to="/" className="group flex items-center gap-2">
-            <span className="grid size-10 place-items-center rounded-full border-4 border-foreground bg-primary text-lg text-primary-foreground shadow-pop-sm transition-transform group-hover:rotate-12">
+                        <span className="grid size-10 place-items-center rounded-md border-2 border-foreground bg-primary text-lg text-primary-foreground shadow-pop-sm transition-transform group-hover:rotate-12">
               ✦
             </span>
             <span className="font-display text-xl leading-none tracking-tight">
@@ -71,21 +86,28 @@ function AppShellInner({ children }: { children: ReactNode }) {
           </div>
         </div>
 
-        <nav className="flex gap-2 overflow-x-auto px-4 pb-3 lg:flex-1 lg:flex-col lg:overflow-y-auto lg:pb-4">
-          {NAV.map((n) => (
-            <Link
-              key={n.to}
-              to={n.to}
-              activeOptions={{ exact: n.to === "/" }}
-              className="flex shrink-0 items-center gap-2 rounded-2xl border-3 border-foreground bg-card px-3 py-2 text-sm font-semibold transition-transform hover:translate-x-0.5 hover:bg-accent [&.active]:bg-primary [&.active]:text-primary-foreground [&.active]:shadow-pop-sm"
-            >
-              <span>{n.emoji}</span>
-              {n.label}
-            </Link>
+                <nav className="flex gap-4 overflow-x-auto px-4 pb-3 lg:flex-1 lg:flex-col lg:gap-5 lg:overflow-y-auto lg:pb-4">
+          {NAV_GROUPS.map((g) => (
+            <div key={g.label} className="flex shrink-0 items-center gap-1 lg:flex-col lg:items-stretch">
+              <p className="hidden px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.3em] text-muted-foreground lg:block">
+                {g.label}
+              </p>
+              {g.items.map((n) => (
+                <Link
+                  key={n.to}
+                  to={n.to}
+                  activeOptions={{ exact: n.to === "/" }}
+                  className="flex shrink-0 items-center gap-2 border-b-4 border-transparent px-3 py-1.5 text-sm font-semibold text-foreground/80 transition-colors hover:bg-accent/30 hover:text-foreground lg:border-b-0 lg:border-l-4 [&.active]:border-accent [&.active]:bg-primary/10 [&.active]:text-primary"
+                >
+                  <span>{n.emoji}</span>
+                  {n.label}
+                </Link>
+              ))}
+            </div>
           ))}
         </nav>
 
-        <div className="hidden border-t-4 border-foreground px-4 py-4 lg:block">
+        <div className="hidden border-t-2 border-foreground px-4 py-4 lg:block">
           <SessionBadge />
         </div>
       </aside>
@@ -113,7 +135,7 @@ export function Panel({
 }) {
   return (
     <section
-      className={`rounded-3xl border-4 border-foreground bg-card p-5 shadow-pop ${className}`}
+      className={`border-t-2 border-foreground px-1 pb-2 pt-5 ${className}`}
     >
       {title ? (
         <h2 className="mb-4 font-display text-2xl">
@@ -138,18 +160,16 @@ export function Stat({
   tone?: "primary" | "secondary" | "accent" | "destructive";
 }) {
   const tones: Record<string, string> = {
-    primary: "bg-primary text-primary-foreground",
-    secondary: "bg-secondary text-secondary-foreground",
-    accent: "bg-accent text-accent-foreground",
-    destructive: "bg-destructive text-destructive-foreground",
+    primary: "border-primary",
+    secondary: "border-secondary",
+    accent: "border-accent",
+    destructive: "border-destructive text-destructive",
   };
   return (
-    <div
-      className={`animate-pop-in rounded-3xl border-4 border-foreground p-4 shadow-pop transition-transform hover:-translate-y-1 ${tones[tone]}`}
-    >
-      <p className="text-xs font-bold uppercase tracking-widest opacity-80">{label}</p>
-      <p className="font-display text-3xl leading-tight">{value}</p>
-      {sub ? <p className="text-xs opacity-80">{sub}</p> : null}
+    <div className={`animate-pop-in border-l-4 py-1 pl-4 ${tones[tone]}`}>
+      <p className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">{label}</p>
+      <p className="font-display text-4xl leading-tight">{value}</p>
+      {sub ? <p className="text-xs text-muted-foreground">{sub}</p> : null}
     </div>
   );
 }
