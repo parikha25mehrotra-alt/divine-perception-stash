@@ -147,8 +147,8 @@
 @theme {
   --font-display: "Bagel Fat One", "Baloo 2", system-ui, sans-serif;
   --font-sans: "Baloo 2", system-ui, sans-serif;
-  --shadow-pop: 5px 5px 0 0 var(--foreground);
-  --shadow-pop-sm: 3px 3px 0 0 var(--foreground);
+  --shadow-pop: 3px 3px 0 0 var(--secondary);
+  --shadow-pop-sm: 2px 2px 0 0 var(--secondary);
   --animate-pop-in: pop-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   --animate-float: float 6s ease-in-out infinite;
   --animate-wiggle: wiggle 2.5s ease-in-out infinite;
@@ -173,10 +173,10 @@
 }
 
 :root {
-  --radius: 1.1rem;
-  --background: oklch(0.95 0.05 315);          /* soft lilac */
+    --radius: 0.375rem;
+    --background: oklch(0.975 0.018 85);         /* cream paper */          /* soft lilac */
   --foreground: oklch(0.22 0.13 300);          /* deep grape (outlines + text) */
-  --card: oklch(0.99 0.015 320);
+    --card: oklch(0.99 0.01 85);
   --card-foreground: oklch(0.22 0.13 300);
   --popover: oklch(0.99 0.015 320);
   --popover-foreground: oklch(0.22 0.13 300);
@@ -184,7 +184,7 @@
   --primary-foreground: oklch(0.99 0.015 320);
   --secondary: oklch(0.74 0.18 300);           /* bright violet */
   --secondary-foreground: oklch(0.2 0.12 300);
-  --muted: oklch(0.9 0.07 310);
+    --muted: oklch(0.94 0.03 320);
   --muted-foreground: oklch(0.42 0.14 300);
   --accent: oklch(0.9 0.21 125);               /* electric lime: contrast colour */
   --accent-foreground: oklch(0.22 0.13 300);
@@ -213,11 +213,50 @@
 @layer base {
   body {
     font-family: var(--font-sans);
-    background-image:
-      radial-gradient(oklch(0.63 0.28 350 / 0.18) 2px, transparent 2.1px),
-      radial-gradient(oklch(0.6 0.25 300 / 0.12) 2px, transparent 2.1px);
-    background-size: 26px 26px, 26px 26px;
-    background-position: 0 0, 13px 13px;
+    background-image: repeating-linear-gradient(
+      0deg,
+      oklch(0.22 0.13 300 / 0.035) 0 1px,
+      transparent 1px 3px
+    );
   }
   h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; }
 }
+
+/* ── Riso notebook layer ──────────────────────────────────────────────────
+   Sits outside Tailwind's layers on purpose, so it softens every page at once
+   without editing each button. Delete this block to go back to the pill look. */
+
+/* Controls: small corners instead of pills (status tags and colour dots stay round) */
+:is(button, a, label, select, textarea, div[role="group"],
+    input:not([type="color"]):not([type="checkbox"]):not([type="radio"])).rounded-full {
+  border-radius: 6px;
+}
+.rounded-2xl, .rounded-3xl { border-radius: 10px; }
+
+/* Thinner outlines */
+.border-3, .border-4 { border-width: 2px; }
+
+/* Page titles: pink ink, violet misprint, lime highlighter */
+main h1.font-display.text-4xl {
+  display: inline-block;
+  padding: 0 0.15em;
+  color: var(--primary);
+  text-shadow: 3px 2px 0 color-mix(in oklch, var(--secondary) 70%, transparent);
+  background: linear-gradient(
+    transparent 60%,
+    color-mix(in oklch, var(--accent) 85%, transparent) 60% 92%,
+    transparent 92%
+  );
+}
+
+/* Ruled tables */
+main thead { font-family: var(--font-sans); }
+main thead.bg-secondary { background: var(--card); }
+main thead th {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--muted-foreground);
+}
+main tbody tr { border-bottom: 1px solid color-mix(in oklch, var(--foreground) 18%, transparent); }
