@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AppShell, Panel } from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,6 +30,34 @@ function SyncPage() {
   const { data: log = [] } = useSyncLog();
   const qc = useQueryClient();
   const send = useServerFn(pushFabricLevels);
+    // Every purchase the Fabric Ledger sends is receipted in app_settings as "ledger_transfer:<key>".
+  const { data: ledgerIn = [] } = useQuery({
+    queryKey: ["ledger_transfers"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("app_settings")
+        .select("key, value")
+        .like("key", "ledger_transfer:%");
+      if (error) throw error;
+      return (data ?? [])
+        .map((r) => {
+          const v = (r.value ?? {}) as {
+            state?: string;
+            at?: string;
+            response?: { name?: string; quantity?: number };
+          };
+          return {
+            key: r.key.replace("ledger_transfer:", ""),
+            state: v.state ?? "pending",
+            at: v.at ?? "",
+            name: v.response?.name ?? "—",
+            quantity: v.response?.quantity,
+          };
+        })
+        .sort((a, b) => b.at.localeCompare(a.at))
+        .slice(0, 25);
+    },
+  });
 
   const levels = designs
     .filter((d) => d.active)
@@ -61,11 +89,46 @@ function SyncPage() {
 
   return (
     <AppShell>
-      <h1 className="mb-1 font-display text-4xl">Sync</h1>
+            <h1 className="mb-1 font-display text-4xl">Ledger & sync</h1>
       <p className="mb-6 text-sm text-muted-foreground">
-        This stockroom is the source of fabric levels. It sends raw square-centimetres only — the sales site does its
-        own sums.
+        Purchases flow in from the{" "}
+        <a href="https://divine-fabric-ledger.lovable.app" target="_blank" rel="noreferrer" className="underline">
+          Fabric Ledger
+        </a>
+        ; fabric levels flow out to the sales site. Fix stock mistakes here in Stock Pop, not by resending from the
+        Ledger.
       </p>
+
+      <Panel title="From the Fabric Ledger" emoji="📒" className="mb-6">
+        {ledgerIn.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Nothing received yet. Send an item from the Ledger and it will appear here.
+          </p>
+        ) : (
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left">
+                <th className="py-2">Received</th>
+                <th>Material</th>
+                <th>Stock after</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ledgerIn.map((t) => (
+                <tr key={t.key}>
+                  <td className="py-2 text-xs text-muted-foreground">
+                    {t.at ? new Date(t.at).toLocaleString() : "—"}
+                  </td>
+                  <td className="font-semibold">{t.name}</td>
+                  <td className="text-xs">{t.quantity != null ? Math.round(t.quantity).toLocaleString() : "new"}</td>
+                  <td className="text-xs">{t.state === "done" ? "✓ added" : "⏳ stuck — check the material"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Panel>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="Send now" emoji="🚀">
