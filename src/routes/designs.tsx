@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
+import { MaterialPicker, PART_CATEGORIES } from "@/components/MaterialPicker";
 import { fabricMetres } from "@/lib/units";
 import {
   DEFAULT_COST_SETTINGS,
@@ -178,37 +179,28 @@ function DesignsPage() {
                   {LIST_PARTS.map((p) => {
                     const currentId = d[p.key];
                     const current = materials.find((m) => m.id === currentId);
-                    const options = materials
-                      .filter((m) => m.category === p.category || m.id === currentId)
-                      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+                  
                     const qty = Number(current?.quantity ?? 0);
                     const low = current ? qty <= Number(current.low_stock_threshold) : false;
                     return (
                       <td key={p.key} className="px-2 py-3">
-                        <select
-                          aria-label={`${d.name} ${p.label}`}
-                          value={currentId ?? ""}
+                                               <MaterialPicker
+                          materials={materials}
+                          categories={PART_CATEGORIES[p.key]}
+                          value={currentId ?? null}
+                          ariaLabel={`${d.name} ${p.label}`}
                           disabled={updateDesign.isPending}
-                          onChange={(e) =>
+                          className="max-w-48"
+                          onChange={(id) =>
                             updateDesign.mutate(
-                              {
-                                id: d.id,
-                                patch: { [p.key]: e.target.value ? Number(e.target.value) : null } as Partial<DesignRow>,
-                              },
+                              { id: d.id, patch: { [p.key]: id } as Partial<DesignRow> },
                               {
                                 onSuccess: () => toast.success(`${d.name}: ${p.label.toLowerCase()} updated`),
                                 onError: (err) => toast.error((err as Error).message),
                               },
                             )
                           }
-                          className="w-full max-w-44 rounded-xl border-3 border-foreground bg-background px-2 py-1 text-sm"
-                        >
-                          <option value="">— none —</option>
-                          {options.map((m) => (
-                            <option key={m.id} value={m.id}>{m.name}</option>
-                          ))}
-                        </select>
-                        <span className={`mt-1 block text-xs ${low ? "font-bold text-destructive" : "text-muted-foreground"}`}>
+                        />                        <span className={`mt-1 block text-xs ${low ? "font-bold text-destructive" : "text-muted-foreground"}`}>
                           {current
                             ? `${qty.toLocaleString()} ${UNIT_LABEL[current.unit] ?? current.unit} left${low ? " · low" : ""}`
                             : "not set"}
@@ -586,37 +578,33 @@ function DesignForm({
             ))}
           </select>
         </label>
-        <label className="text-sm font-semibold" htmlFor="design-thread">
+       <div className="text-sm font-semibold">
           Thread
-          <select
-            id="design-thread"
-            value={threadMaterialId ?? ""}
-            onChange={(e) => setThreadMaterialId(e.target.value ? Number(e.target.value) : null)}
-            className="mt-1 w-full rounded-xl border-3 border-foreground bg-background px-3 py-2 font-normal"
-          >
-            <option value="">— Match foldover elastic colour —</option>
-            {materials.filter((m) => m.category === "thread").map((m) => (
-              <option key={m.id} value={m.id}>{m.name}</option>
-            ))}
-          </select>
+                   <MaterialPicker
+            materials={materials}
+            categories={PART_CATEGORIES.thread_material_id}
+            value={threadMaterialId}
+            onChange={setThreadMaterialId}
+            emptyLabel="— Match foldover elastic colour —"
+            ariaLabel="Thread"
+            className="mt-1"
+          />
           <span className="mt-1 block text-xs font-normal text-muted-foreground">Choose only when this design should not use its elastic-colour thread.</span>
-        </label>
-        {PART_FIELDS.map((f) => (
-          <label key={f.key} className="text-sm font-semibold">
+        </div>
+               {PART_FIELDS.map((f) => (
+          <div key={f.key} className="text-sm font-semibold">
             {f.label}
-            <select
-              value={parts[f.key] ?? ""}
-              onChange={(e) =>
-                setParts((p) => ({ ...p, [f.key]: e.target.value ? Number(e.target.value) : null }))
-              }
-              className="mt-1 w-full rounded-xl border-3 border-foreground bg-background px-3 py-2 font-normal"
-            >
-              <option value="">— none yet —</option>
-              {materials.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
+            <MaterialPicker
+              materials={materials}
+              categories={PART_CATEGORIES[f.key]}
+              value={parts[f.key]}
+              onChange={(id) => setParts((p) => ({ ...p, [f.key]: id }))}
+              emptyLabel="— none yet —"
+              ariaLabel={f.label}
+              className="mt-1"
+            />
+          </div>
+        ))}
             </select>
           </label>
         ))}
