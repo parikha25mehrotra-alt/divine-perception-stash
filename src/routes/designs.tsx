@@ -605,9 +605,6 @@ function DesignForm({
             />
           </div>
         ))}
-            </select>
-          </label>
-        ))}
       </div>
       <div className="flex gap-2 pt-1">
         <button
