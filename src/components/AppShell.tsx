@@ -6,6 +6,8 @@ import { AuthGate, useSession } from "@/components/AuthGate";
 import { supabase } from "@/integrations/supabase/client";
 import { TEAM_EMAIL, TEAM_LABEL } from "@/lib/team-auth.functions";
 
+import { SeasonWrapper, WrapperGarland, WrapperPicker, useActiveWrapper } from "@/components/SeasonWrapper";
+
 function SessionBadge() {
   const { email } = useSession();
   const qc = useQueryClient();
@@ -77,33 +79,35 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 function AppShellInner({ children }: { children: ReactNode }) {
+  const { wrapper, effects } = useActiveWrapper();
   return (
     <div className="min-h-screen bg-background text-foreground lg:flex">
-     
+      <SeasonWrapper wrapper={wrapper} effects={effects} />
 
-           <aside className="sticky top-0 z-30 border-b-2 border-foreground bg-card/95 backdrop-blur lg:flex lg:h-screen lg:w-56 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r-2">
+      <aside className="sticky top-0 z-30 border-b-2 border-foreground bg-card/95 backdrop-blur lg:flex lg:h-screen lg:w-56 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r-2">
         <div className="flex items-center gap-3 px-4 py-3 lg:py-6">
           <Link to="/" className="group flex items-center gap-2">
-                        <span className="grid size-10 place-items-center rounded-md border-2 border-foreground bg-primary text-lg text-primary-foreground shadow-pop-sm transition-transform group-hover:rotate-12">
-              ✦
+            <span className="grid size-10 place-items-center rounded-md border-2 border-foreground bg-primary text-lg text-primary-foreground shadow-pop-sm transition-transform group-hover:rotate-12">
+              {wrapper && wrapper.id !== "everyday" ? wrapper.emoji : "✦"}
             </span>
             <span className="font-display text-xl leading-none tracking-tight">
               Divine Perception
               <span className="block text-[10px] tracking-[0.35em] text-muted-foreground">11:11 STOCKROOM</span>
             </span>
           </Link>
-          <div className="ml-auto lg:hidden">
+          <div className="ml-auto flex items-center gap-2 lg:hidden">
+            <WrapperPicker compact />
             <SessionBadge />
           </div>
         </div>
 
-                <nav className="flex gap-4 overflow-x-auto px-4 pb-3 lg:flex-1 lg:flex-col lg:gap-5 lg:overflow-y-auto lg:pb-4">
+        <nav className="flex gap-4 overflow-x-auto px-4 pb-3 lg:flex-1 lg:flex-col lg:gap-5 lg:overflow-y-auto lg:pb-4">
           {NAV_GROUPS.map((g) => (
             <div key={g.label} className="flex shrink-0 items-center gap-1 lg:flex-col lg:items-stretch">
               <p className="hidden px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.3em] text-muted-foreground lg:block">
                 {g.label}
               </p>
-                          {g.items.map((n) =>
+              {g.items.map((n) =>
                 "href" in n ? (
                   <a key={n.href} href={n.href} target="_blank" rel="noreferrer" className={NAV_LINK}>
                     <span>{n.emoji}</span>
@@ -120,13 +124,17 @@ function AppShellInner({ children }: { children: ReactNode }) {
           ))}
         </nav>
 
-        <div className="hidden border-t-2 border-foreground px-4 py-4 lg:block">
+        <div className="hidden space-y-3 border-t-2 border-foreground px-4 py-4 lg:block">
+          <WrapperPicker />
           <SessionBadge />
         </div>
       </aside>
 
       <div className="min-w-0 flex-1">
-        <main className="mx-auto max-w-7xl px-4 py-8 lg:px-8">{children}</main>
+        <main className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
+          <WrapperGarland wrapper={wrapper} />
+          {children}
+        </main>
         <footer className="mx-auto max-w-7xl px-4 pb-10 pt-4 text-center text-xs text-muted-foreground lg:px-8">
           Divine Perception 11:11 — raw material stockroom · numbers update live for everyone
         </footer>
