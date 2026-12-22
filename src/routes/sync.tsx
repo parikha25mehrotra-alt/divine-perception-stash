@@ -6,6 +6,7 @@ import { AppShell, Panel } from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useDesigns, useMaterials, useSyncLog } from "@/lib/inventory-store";
 import { pushFabricLevels, WEBHOOK_URL } from "@/lib/fabric-sync.functions";
+import { LedgerInbox } from "@/components/LedgerInbox";
 
 export const Route = createFileRoute("/sync")({
   head: () => ({
@@ -99,6 +100,8 @@ function SyncPage() {
         Ledger.
       </p>
 
+            <LedgerInbox />
+      
       <Panel title="From the Fabric Ledger" emoji="📒" className="mb-6">
         {ledgerIn.length === 0 ? (
           <p className="text-sm text-muted-foreground">
