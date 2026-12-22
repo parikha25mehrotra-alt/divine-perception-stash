@@ -1,15 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { AppShell, Panel } from "@/components/AppShell";
-import { supabase } from "@/integrations/supabase/client";
 import { streamImage } from "@/lib/stream-image";
-import { useAddBanner, useBannerLibrary, useDeleteBanner, useUpdateBanner } from "@/lib/inventory-store";
-
-function supabaseStorage() {
-  return supabase.storage.from("banner-images");
-}
+import {
+  useAddBanner,
+  useBannerLibrary,
+  useBannerSignedUrl,
+  useDeleteBanner,
+  useUpdateBanner,
+  type BannerItem,
+} from "@/lib/inventory-store";
+import { BannerImage, BannerViewer, FRAMING_OPTIONS, type ViewerItem } from "@/components/BannerViewer";
 
 export const Route = createFileRoute("/banners")({
   head: () => ({
@@ -46,6 +49,8 @@ function BannerStudio() {
   const [final, setFinal] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [viewer, setViewer] = useState<{ items: ViewerItem[]; index: number } | null>(null);
+  const libraryItems: ViewerItem[] = library.map((b) => ({ path: b.path, caption: b.prompt }));
 
   async function generate() {
     setBusy(true);
@@ -177,11 +182,18 @@ function BannerStudio() {
         <Panel title="Preview & save" emoji="🖼️">
           {dataUrl ? (
             <div className="space-y-3">
-              <img
-                src={dataUrl}
-                alt="Generated banner preview"
-                className={`w-full rounded-2xl border-4 border-foreground object-cover ${final ? "" : "blur-xl"}`}
-              />
+              <button
+                type="button"
+                title="View full screen"
+                onClick={() => final && setViewer({ items: [{ src: dataUrl, caption: prompt }], index: 0 })}
+                className="block w-full"
+              >
+                <img
+                  src={dataUrl}
+                  alt="Generated banner preview"
+                  className={`w-full rounded-2xl border-4 border-foreground ${final ? "cursor-zoom-in" : "blur-xl"}`}
+                />
+              </button>
               <button
                 onClick={save}
                 disabled={!final || add.isPending}
@@ -207,9 +219,28 @@ function BannerStudio() {
           </p>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {library.map((b) => (
+            {library.map((b, i) => (
               <div key={b.id} className="rounded-2xl border-4 border-foreground bg-background p-3 shadow-pop-sm">
-                <BannerThumb path={b.path} prompt={b.prompt} />
+                <BannerThumb
+                  path={b.path}
+                  prompt={b.prompt}
+                  framing={b.framing}
+                  onOpen={() => setViewer({ items: libraryItems, index: i })}
+                />
+                <select
+                  aria-label="How it fits the home banner"
+                  value={b.framing ?? "center"}
+                  onChange={(e) =>
+                    update.mutate({ id: b.id, patch: { framing: e.target.value as NonNullable<BannerItem["framing"]> } })
+                  }
+                  className="mt-2 w-full rounded-md border-2 border-foreground bg-card px-2 py-1 text-xs"
+                >
+                  {FRAMING_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
                 <input
                   defaultValue={b.prompt}
                   aria-label="Banner caption"
@@ -258,31 +289,44 @@ function BannerStudio() {
           </div>
         )}
       </Panel>
+
+      {viewer ? (
+        <BannerViewer
+          items={viewer.items}
+          index={viewer.index}
+          onIndex={(index) => setViewer((v) => (v ? { ...v, index } : v))}
+          onClose={() => setViewer(null)}
+        />
+      ) : null}
     </AppShell>
   );
 }
 
-function BannerThumb({ path, prompt }: { path: string; prompt: string }) {
-  const [url, setUrl] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const { data, error } = await supabaseStorage().createSignedUrl(path, 60 * 60 * 24 * 7);
-        if (alive && !error && data?.signedUrl) setUrl(data.signedUrl);
-        else if (alive) setFailed(true);
-      } catch {
-        if (alive) setFailed(true);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [path]);
-
-  if (failed) return <div className="h-28 rounded-xl bg-muted" />;
-  if (!url) return <div className="h-28 animate-pulse rounded-xl bg-muted" />;
-  return <img src={url} alt={prompt.slice(0, 60)} className="h-28 w-full rounded-xl object-cover" />;
+function BannerThumb({
+  path,
+  prompt,
+  framing,
+  onOpen,
+}: {
+  path: string;
+  prompt: string;
+  framing?: BannerItem["framing"] | undefined;
+  onOpen: () => void;
+}) {
+  const { data: url, isError } = useBannerSignedUrl(path);
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      title="View full screen"
+      className="relative block aspect-[3/1] w-full cursor-zoom-in overflow-hidden rounded-xl bg-muted"
+    >
+      {url ? (
+        <BannerImage src={url} alt={prompt.slice(0, 60)} framing={framing} />
+      ) : (
+        <span className={`absolute inset-0 ${isError ? "" : "animate-pulse"}`} />
+      )}
+      <span className="absolute bottom-1 right-1 rounded bg-black/60 px-1.5 text-[10px] font-bold text-white">⤢ View</span>
+    </button>
+  );
 }
