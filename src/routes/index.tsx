@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AppShell, Panel, Stat } from "@/components/AppShell";
+import { BannerImage, BannerViewer } from "@/components/BannerViewer";
 import heroShop from "@/assets/hero-shop.jpg";
 import hero2 from "@/assets/hero-2.jpg";
 import hero3 from "@/assets/hero-3.jpg";
@@ -83,11 +84,12 @@ function Dashboard() {
   }, [rotating]);
 
   const banner = savedBanner ? null : staticBanner();
+  const [viewing, setViewing] = useState(false);
 
   return (
     <AppShell>
       <section className="relative mb-8 overflow-hidden rounded-[2rem] border-4 border-foreground shadow-pop">
-        <div className="relative h-56 w-full sm:h-72">
+        <div className="relative aspect-[16/9] w-full sm:aspect-[3/1]">
           {savedBanner ? (
             <SavedBannerImg banner={savedBanner} />
           ) : (
@@ -112,7 +114,26 @@ function Dashboard() {
             {materials.length} materials · {designs.length} designs · updated live
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => setViewing(true)}
+          className="absolute right-3 top-3 z-10 rounded-md border-2 border-foreground bg-card/90 px-2 py-1 text-xs font-bold"
+        >
+          ⤢ View
+        </button>
       </section>
+      {viewing ? (
+        <BannerViewer
+          items={[
+            savedBanner
+              ? { path: savedBanner.path, caption: savedBanner.prompt }
+              : { src: banner!.src, caption: banner!.alt },
+          ]}
+          index={0}
+          onIndex={() => {}}
+          onClose={() => setViewing(false)}
+        />
+      ) : null}
 
       <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat
@@ -250,5 +271,5 @@ function SavedBannerImg({ banner }: { banner: BannerItem }) {
   const { data: url, isError } = useBannerSignedUrl(banner.path);
   if (isError) return <div className="absolute inset-0 h-full w-full bg-muted" />;
   if (!url) return <div className="absolute inset-0 h-full w-full animate-pulse bg-muted" />;
-  return <img src={url} alt={banner.prompt.slice(0, 80)} className="absolute inset-0 h-full w-full object-cover" />;
+  return <BannerImage src={url} alt={banner.prompt.slice(0, 80)} framing={banner.framing} />;
 }
