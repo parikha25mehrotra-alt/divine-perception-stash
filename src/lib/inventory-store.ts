@@ -641,6 +641,7 @@ export type BannerItem = {
   prompt: string;
   createdAt: string;
   inRotation: boolean;
+    framing?: "center" | "top" | "bottom" | "whole";
 };
 
 export function useBannerLibrary() {
