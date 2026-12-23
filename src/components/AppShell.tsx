@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { TEAM_EMAIL, TEAM_LABEL } from "@/lib/team-auth.functions";
 
 import { SeasonWrapper, WrapperGarland, WrapperPicker, useActiveWrapper } from "@/components/SeasonWrapper";
+import { WrapperCorner, WrapperHero, WrapperMark } from "@/components/WrapperArt";
 
 function SessionBadge() {
   const { email } = useSession();
@@ -80,6 +81,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 function AppShellInner({ children }: { children: ReactNode }) {
   const { wrapper, effects } = useActiveWrapper();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
     <div className="min-h-screen bg-background text-foreground lg:flex">
       <SeasonWrapper wrapper={wrapper} effects={effects} />
@@ -88,7 +90,13 @@ function AppShellInner({ children }: { children: ReactNode }) {
         <div className="flex items-center gap-3 px-4 py-3 lg:py-6">
           <Link to="/" className="group flex items-center gap-2">
             <span className="grid size-10 place-items-center rounded-md border-2 border-foreground bg-primary text-lg text-primary-foreground shadow-pop-sm transition-transform group-hover:rotate-12">
-              {wrapper && wrapper.id !== "everyday" ? wrapper.emoji : "✦"}
+              {wrapper && wrapper.id !== "everyday" ? (
+                <span className="block size-7">
+                  <WrapperMark id={wrapper.id} />
+                </span>
+              ) : (
+                "✦"
+              )}
             </span>
             <span className="font-display text-xl leading-none tracking-tight">
               Divine Perception
@@ -131,6 +139,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="min-w-0 flex-1">
+        {wrapper && pathname === "/" ? <WrapperHero id={wrapper.id} /> : null}
         <main className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
           <WrapperGarland wrapper={wrapper} />
           {children}
@@ -138,6 +147,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
         <footer className="mx-auto max-w-7xl px-4 pb-10 pt-4 text-center text-xs text-muted-foreground lg:px-8">
           Divine Perception 11:11 — raw material stockroom · numbers update live for everyone
         </footer>
+        {wrapper && effects ? <WrapperCorner id={wrapper.id} /> : null}
       </div>
     </div>
   );
