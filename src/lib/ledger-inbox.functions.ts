@@ -20,6 +20,7 @@ export type LedgerItem = {
   date: string | null;
   invoice_number: string | null;
   last_sent_to: number | null;
+  image_url?: string | null;
 };
 
 async function callLedger(method: "GET" | "POST", body?: unknown) {
@@ -75,7 +76,13 @@ export type InboxPart = z.infer<typeof partSchema>;
 export const addFromLedger = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z.object({ ledger_material_id: z.string().uuid(), parts: z.array(partSchema).min(1).max(10) }).parse(input),
+    z
+      .object({
+        ledger_material_id: z.string().uuid(),
+        parts: z.array(partSchema).min(1).max(10),
+        image_url: z.string().url().max(3000).nullable().optional(),
+      })
+      .parse(input),
   )
   .handler(async ({ data }) => {
     const { receiveTransfer } = await import("@/lib/ledger-transfer.server");
@@ -84,7 +91,11 @@ export const addFromLedger = createServerFn({ method: "POST" })
 
     for (const [i, part] of data.parts.entries()) {
       // Same key the Ledger's own Send button uses, so nothing is ever added twice.
-      const r = await receiveTransfer({ ...part, transfer_key: `${data.ledger_material_id}:${i + 1}` });
+      const r = await receiveTransfer({
+        ...part,
+        transfer_key: `${data.ledger_material_id}:${i + 1}`,
+        image_url: data.image_url ?? null,
+      });
       if (r.status !== 200) {
         error = `Part ${i + 1}: ${String(r.json["error"] ?? "failed")}`;
         break;
