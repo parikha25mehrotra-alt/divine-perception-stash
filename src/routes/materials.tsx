@@ -12,6 +12,7 @@ import {
 } from "@/lib/units";
 import { toast } from "sonner";
 import { AppShell, Panel } from "@/components/AppShell";
+import { MaterialThumb } from "@/components/MaterialThumb";
 import categoryIcons from "@/assets/category-icons.png";
 import {
   CATEGORY_LABELS,
@@ -422,8 +423,9 @@ function ListRow({
 
   return (
     <tr className={`border-b-2 border-foreground/20 ${low ? "bg-destructive/10" : ""}`}>
-      <td className="py-2 pr-2 font-semibold">
+           <td className="py-2 pr-2 font-semibold">
         <div className="flex items-center gap-2">
+          <MaterialThumb m={m} />
           {hex ? (
             <input
               type="color"
