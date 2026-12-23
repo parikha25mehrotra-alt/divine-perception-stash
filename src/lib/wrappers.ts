@@ -32,6 +32,14 @@ export const WRAPPERS: Wrapper[] = [
     falling: ["✨", "🎊", "⭐"],
     when: [{ from: "12-31", to: "01-06" }],
   },
+   {
+    id: "christmaseve",
+    label: "Christmas Eve",
+    emoji: "🌙",
+    garland: "",
+    falling: [],
+    when: [{ from: "12-24", to: "12-25" }],
+  },
   {
     id: "christmas",
     label: "Christmas",
