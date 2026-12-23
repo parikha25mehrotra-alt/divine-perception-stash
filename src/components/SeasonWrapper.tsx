@@ -8,6 +8,7 @@ import {
   useWrapperSetting,
   type Wrapper,
 } from "@/lib/wrappers";
+import { ART, FallPiece, WrapperGarlandArt } from "@/components/WrapperArt";
 
 /** The wrapper in use right now (null until the page has loaded in the browser). */
 export function useActiveWrapper() {
@@ -19,7 +20,7 @@ export function useActiveWrapper() {
   return { wrapper, effects: data?.effects ?? true };
 }
 
-/** Puts the wrapper's colours on the page and drops its decorations. */
+/** Puts the wrapper's colours on the page and drops its paper pieces down the screen. */
 export function SeasonWrapper({ wrapper, effects }: { wrapper: Wrapper | null; effects: boolean }) {
   useEffect(() => {
     const el = document.documentElement;
@@ -27,32 +28,33 @@ export function SeasonWrapper({ wrapper, effects }: { wrapper: Wrapper | null; e
     else el.removeAttribute("data-wrapper");
   }, [wrapper]);
 
-  const flakes = useMemo(() => {
-    const chars = wrapper?.falling ?? [];
-    if (chars.length === 0) return [];
-    return Array.from({ length: 14 }, (_, i) => ({
-      ch: chars[i % chars.length] ?? "✨",
-      left: (i * 37 + 11) % 100,
-      duration: 10 + ((i * 7) % 9),
-      delay: (i * 3.1) % 14,
-      size: 0.8 + ((i * 5) % 6) / 10,
-    }));
-  }, [wrapper]);
+  const kind = wrapper ? ART[wrapper.id]?.fall : undefined;
+  const pieces = useMemo(
+    () =>
+      Array.from({ length: 14 }, (_, i) => ({
+        left: (i * 37 + 11) % 100,
+        duration: 10 + ((i * 7) % 9),
+        delay: (i * 3.1) % 14,
+        size: 0.9 + ((i * 5) % 6) / 10,
+      })),
+    [],
+  );
 
-  if (!effects || flakes.length === 0) return null;
+  if (!effects || !kind) return null;
   return (
     <div aria-hidden className="wrapper-fall pointer-events-none fixed inset-0 z-40 overflow-hidden">
-      {flakes.map((f, i) => (
+      {pieces.map((f, i) => (
         <span
           key={i}
           style={{
             left: `${f.left}%`,
-            fontSize: `${f.size}rem`,
+            width: `${f.size}rem`,
+            height: `${f.size}rem`,
             animationDuration: `${f.duration}s`,
             animationDelay: `-${f.delay}s`,
           }}
         >
-          {f.ch}
+          <FallPiece kind={kind} i={i} />
         </span>
       ))}
     </div>
@@ -60,12 +62,8 @@ export function SeasonWrapper({ wrapper, effects }: { wrapper: Wrapper | null; e
 }
 
 export function WrapperGarland({ wrapper }: { wrapper: Wrapper | null }) {
-  if (!wrapper?.garland) return null;
-  return (
-    <div aria-hidden className="wrapper-garland">
-      {wrapper.garland.repeat(24)}
-    </div>
-  );
+  if (!wrapper || wrapper.id === "everyday") return null;
+  return <WrapperGarlandArt id={wrapper.id} />;
 }
 
 /** Dropdown to choose the wrapper. The choice is shared by everyone on the team. */
@@ -93,7 +91,7 @@ export function WrapperPicker({ compact = false }: { compact?: boolean }) {
         ))}
       </select>
       {compact ? null : (
-        <label className="flex items-center gap-1 text-xs font-semibold" title="Falling decorations">
+        <label className="flex items-center gap-1 text-xs font-semibold" title="Falling pieces and the corner drawing">
           <input type="checkbox" checked={s.effects} onChange={(e) => change({ ...s, effects: e.target.checked })} />
           Effects
         </label>
