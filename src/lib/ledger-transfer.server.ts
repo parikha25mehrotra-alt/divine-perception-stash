@@ -6,10 +6,13 @@ import type { Json } from "@/integrations/supabase/types";
 // app_settings as "ledger_transfer:<key>"; the same key never adds stock twice.
 
 const transferKey = z.string().trim().min(1).max(120).optional();
+// A short-lived link to the Ledger's photo of the item; Stock Pop keeps its own copy.
+const imageUrl = z.string().url().max(3000).nullable().optional();
 
 export const addStockSchema = z.object({
   mode: z.literal("add_stock"),
   transfer_key: transferKey,
+  image_url: imageUrl,
   material_id: z.number().int().positive(),
   amount: z.number().positive(),
   paid_inr: z.number().min(0),
@@ -19,6 +22,7 @@ export const addStockSchema = z.object({
 export const newMaterialSchema = z.object({
   mode: z.literal("new"),
   transfer_key: transferKey,
+  image_url: imageUrl,
   name: z.string().trim().min(1).max(150),
   category: z.string().trim().min(1).max(50),
   unit: z.enum(["cm", "cm2", "count"]),
@@ -120,6 +124,16 @@ export async function receiveTransfer(body: TransferBody): Promise<TransferResul
   }
 
   const result = await applyTransfer(body);
+
+  // Copy the photo too. New materials always get it; existing ones only if they have none yet.
+  if (result.status === 200 && body.image_url) {
+    const { copyPhotoFromUrl } = await import("@/lib/material-photos.server");
+    result.json["photo"] = await copyPhotoFromUrl(
+      Number(result.json["material_id"]),
+      body.image_url,
+      body.mode === "add_stock",
+    );
+  }
 
   if (claimKey) {
     if (result.status === 200) {
