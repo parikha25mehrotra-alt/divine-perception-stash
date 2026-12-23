@@ -266,7 +266,7 @@ main tbody tr { border-bottom: 1px solid color-mix(in oklch, var(--foreground) 1
    Each block re-colours the whole app while that wrapper is on. To add your own,
    copy a block, change the name and colours, and add it to src/lib/wrappers.ts. */
 
-html[data-wrapper="christmas"] {
+html[data-wrapper="christmas"], html[data-wrapper="christmaseve"] {
   --background: oklch(0.985 0.012 150);
   --popover: oklch(0.985 0.012 150);
   --foreground: oklch(0.27 0.08 160);
@@ -506,22 +506,40 @@ html[data-wrapper="winter"] {
   --chart-3: oklch(0.9 0.09 200);
 }
 
-/* A strip of decorations along the top of every page */
-.wrapper-garland {
-  margin: -1rem 0 1.25rem;
+/* Paper-cut scene across the top of the Dashboard */
+.wrapper-hero {
+  height: 9rem;
   overflow: hidden;
-  white-space: nowrap;
-  font-size: 1.1rem;
-  letter-spacing: 0.35em;
+  border-bottom: 2px solid var(--foreground);
+}
+@media (min-width: 640px) { .wrapper-hero { height: 11rem; } }
+@media (min-width: 1024px) { .wrapper-hero { height: 13.75rem; } }
+
+/* Paper garland along the top of every page */
+.wrapper-garland {
+  margin: -1.25rem 0 1rem;
   user-select: none;
-  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
 }
 
-/* Gently falling decorations (snow, petals, sparkles…) */
+/* Little drawing peeking in at the bottom-right corner (desktop only) */
+.wrapper-corner {
+  position: fixed;
+  right: -0.5rem;
+  bottom: -0.25rem;
+  z-index: 20;
+  width: 6rem;
+  height: 7rem;
+  transform: rotate(-12deg);
+  pointer-events: none;
+  filter: drop-shadow(3px 4px 0 var(--secondary));
+}
+@media (max-width: 1023px) { .wrapper-corner { display: none; } }
+
+/* Paper pieces drifting down (snow, petals, sparks…) */
 .wrapper-fall span {
   position: absolute;
   top: -2rem;
-  opacity: 0.7;
+  opacity: 0.75;
   animation-name: wrapper-fall;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
