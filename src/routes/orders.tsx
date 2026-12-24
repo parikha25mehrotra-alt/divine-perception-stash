@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AppShell, Panel } from "@/components/AppShell";
+import { MaterialPhoto } from "@/components/MaterialPhoto";
 import {
   INDIAN_BRIEF_SIZES,
   UNIT_LABEL,
@@ -17,8 +18,10 @@ import {
   usePatterns,
   useReadyMadeInventory,
   useRecordOrder,
+  useUndoOrder,
   useUpdateOrder,
   type DesignRow,
+  type OrderRow,
 } from "@/lib/inventory-store";
 import { BRA_SIZES } from "@/lib/inventory-data";
 
@@ -52,6 +55,7 @@ function OrdersPage() {
   const updateOrder = useUpdateOrder();
   const markReturned = useMarkOrderReturned();
   const logReturned = useLogReturnedPiece();
+  const undo = useUndoOrder();
 
   const [designId, setDesignId] = useState<number | null>(null);
   const [productType, setProductType] = useState<"bra" | "brief">("bra");
@@ -61,7 +65,9 @@ function OrdersPage() {
   const [notes, setNotes] = useState("");
   const [fulfillment, setFulfillment] = useState<Fulfillment>("materials");
   const [orderStatus, setOrderStatus] = useState<"completed" | "partial">("completed");
-  const [unfinishedOrderId, setUnfinishedOrderId] = useState<string | null>(null);   const [inSet, setInSet] = useState(false);
+  const [unfinishedOrderId, setUnfinishedOrderId] = useState<string | null>(null);
+  const [inSet, setInSet] = useState(false);
+  const [deductOnReturn, setDeductOnReturn] = useState(true);
 
   const design = designs.find((d) => d.id === designId) ?? designs[0];
   const sizes = productType === "bra" ? BRA_SIZES : INDIAN_BRIEF_SIZES;
@@ -97,6 +103,18 @@ function OrdersPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const undoOrder = (orderId: string) => {
+    if (!costSettings) return;
+    undo.mutate(
+      { orderId, designs, materials, patterns, cost: costSettings, confirm: (msg) => window.confirm(msg) },
+      {
+        onSuccess: (msg) => (msg ? toast.success(msg) : undefined),
+        onError: (e) => toast.error((e as Error).message),
+      },
+    );
+  };
+  const undoAction = (id: string) => ({ label: "Undo", onClick: () => undoOrder(id) });
+
   const saveOrder = () => {
     if (!design || !costSettings) return;
     record.mutate(
@@ -116,8 +134,10 @@ function OrdersPage() {
         ...(fulfillment === "unfinished" && unfinishedOrderId ? { unfinishedOrderId } : {}),
       },
       {
-        onSuccess: () => {
-          toast.success(fulfillment === "ready" ? "Ready-made stock used — no materials deducted" : orderStatus === "partial" ? "Unfinished piece saved" : "Order recorded and stock updated");
+        onSuccess: (id) => {
+          const msg = fulfillment === "ready" ? "Ready-made stock used — no materials deducted" : fulfillment === "unfinished" ? "Piece finished — no new deduction" : orderStatus === "partial" ? "Unfinished piece saved" : "Order recorded and stock updated";
+          // Finishing a piece only changes its status; change it back in Order history if needed.
+          toast.success(msg, fulfillment === "unfinished" ? undefined : { action: undoAction(id), duration: 10000 });
           setNotes("");
         },
         onError: (e: unknown) => toast.error(String((e as Error).message ?? e)),
@@ -126,11 +146,17 @@ function OrdersPage() {
   };
 
   const saveReturn = () => {
-    if (!design) return;
+    if (!design || !costSettings) return;
     logReturned.mutate(
-      { design, productType, size: chosenSize, quantity, channel, notes },
+      { design, productType, size: chosenSize, quantity, channel, notes, deduct: deductOnReturn, materials, patterns, cost: costSettings, inSet },
       {
-        onSuccess: () => toast.success(`${quantity} ${chosenSize} ${productType} added to ready-made stock`),
+        onSuccess: (id) => {
+          toast.success(
+            `${quantity} ${chosenSize} ${productType} added to ready-made stock${deductOnReturn ? " · materials deducted" : ""}`,
+            { action: undoAction(id), duration: 10000 },
+          );
+          setNotes("");
+        },
         onError: (e) => toast.error(e.message),
       },
     );
@@ -148,14 +174,17 @@ function OrdersPage() {
           <div className="grid gap-3 text-sm font-semibold">
             <label className="space-y-1" htmlFor="order-design">
               <span className="opacity-70">Design</span>
-              <select
-                id="order-design"
-                value={design?.id ?? ""}
-                onChange={(e) => setDesignId(Number(e.target.value))}
-                className="w-full rounded-xl border-3 border-foreground bg-background px-3 py-2"
-              >
-                {designs.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-              </select>
+              <div className="flex items-center gap-2">
+                <MaterialPhoto m={materials.find((m) => m.id === design?.main_fabric_id)} size="h-11 w-11" />
+                <select
+                  id="order-design"
+                  value={design?.id ?? ""}
+                  onChange={(e) => setDesignId(Number(e.target.value))}
+                  className="w-full rounded-xl border-3 border-foreground bg-background px-3 py-2"
+                >
+                  {designs.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                </select>
+              </div>
             </label>
 
             <div className="flex gap-2">
@@ -259,6 +288,7 @@ function OrdersPage() {
               <span className="opacity-70">Notes</span>
               <input
                 id="order-notes"
+                placeholder="Customer, order number, anything to remember…"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 className="w-full rounded-xl border-3 border-foreground bg-background px-3 py-2"
@@ -272,13 +302,28 @@ function OrdersPage() {
             >
               {record.isPending ? "Saving…" : fulfillment === "ready" ? "Use ready-made stock" : fulfillment === "unfinished" ? "Finish & record" : orderStatus === "partial" ? "Save unfinished & deduct" : "Record & deduct"}
             </button>
-            <button
-              disabled={!design || logReturned.isPending}
-              onClick={saveReturn}
-              className="rounded-full border-3 border-foreground bg-background px-4 py-2 text-sm font-bold"
-            >
-              {logReturned.isPending ? "Saving return…" : "↩ Log this as returned → ready-made stock"}
-            </button>
+            <div className="rounded-xl border-3 border-dashed border-foreground/40 p-3">
+              <button
+                disabled={!design || !costSettings || logReturned.isPending || (deductOnReturn && (!recipe || shortfall.length > 0))}
+                onClick={saveReturn}
+                className="w-full rounded-full border-3 border-foreground bg-background px-4 py-2 text-sm font-bold disabled:opacity-50"
+              >
+                {logReturned.isPending ? "Saving return…" : "↩ Log this as returned → ready-made stock"}
+              </button>
+              <label className="mt-2 flex items-start gap-2 text-xs font-normal" htmlFor="return-deduct">
+                <input
+                  id="return-deduct"
+                  type="checkbox"
+                  checked={deductOnReturn}
+                  onChange={(e) => setDeductOnReturn(e.target.checked)}
+                  className="mt-0.5 size-4"
+                />
+                <span>
+                  <strong>Also deduct its materials now.</strong> Tick this when the piece was made from this stock but its order was never
+                  recorded here. Untick it when its order is already in Order history: use “↩ return to ready stock” there instead.
+                </span>
+              </label>
+            </div>
           </div>
         </Panel>
 
@@ -303,8 +348,11 @@ function OrdersPage() {
                 {deductions.map((d, index) => {
                   const m = materials.find((x) => x.id === d.materialId);
                   return (
-                    <li key={`${d.materialId}-${d.label}-${index}`} className="flex justify-between gap-2 rounded-lg border-3 border-foreground bg-background px-3 py-1">
-                      <span>{d.label} <span className="text-muted-foreground">({m?.name ?? "not linked"})</span></span>
+                    <li key={`${d.materialId}-${d.label}-${index}`} className="flex items-center justify-between gap-2 rounded-lg border-3 border-foreground bg-background px-3 py-1">
+                      <span className="flex items-center gap-2">
+                        <MaterialPhoto m={m} size="h-7 w-7" />
+                        <span>{d.label} <span className="text-muted-foreground">({m?.name ?? "not linked"})</span></span>
+                      </span>
                       <span className="whitespace-nowrap font-semibold">−{d.amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })} {UNIT_LABEL[m?.unit ?? "count"]}</span>
                     </li>
                   );
@@ -380,7 +428,7 @@ function OrdersPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="font-display">
-                <tr><th className="py-2">When</th><th>Design</th><th>Piece</th><th>Qty</th><th>From</th><th>Status</th><th>Main fabric used</th></tr>
+                <tr><th className="py-2">When</th><th>Design</th><th>Piece</th><th>Qty</th><th>From</th><th>Status</th><th>Notes</th><th>Main fabric used</th><th /></tr>
               </thead>
               <tbody>
                 {orders.map((o) => (
@@ -417,7 +465,18 @@ function OrdersPage() {
                         {o.status === "returned" ? <option value="returned">↩ returned · in ready stock</option> : null}
                       </select>
                     </td>
+                    <td className="min-w-48 py-1 pr-2"><NoteCell order={o} /></td>
                     <td>{Number(o.fabric_used).toLocaleString("en-IN", { maximumFractionDigits: 2 })} cm²</td>
+                    <td className="py-1 text-right">
+                      <button
+                        onClick={() => undoOrder(o.id)}
+                        disabled={undo.isPending || !costSettings}
+                        title={o.status === "returned" ? "Undo this return" : "Delete this order and put its stock back"}
+                        className="whitespace-nowrap rounded-lg border-2 border-foreground bg-background px-2 py-1 text-xs font-bold disabled:opacity-50"
+                      >
+                        ↶ Undo
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -426,5 +485,31 @@ function OrdersPage() {
         )}
       </Panel>
     </AppShell>
+  );
+}
+
+/** Notes in Order history: edit in place, saved when you leave the box. */
+function NoteCell({ order }: { order: OrderRow }) {
+  const update = useUpdateOrder();
+  const saved = order.notes ?? "";
+  const [value, setValue] = useState(saved);
+  useEffect(() => setValue(saved), [saved]);
+  return (
+    <input
+      aria-label={`Notes for ${order.design_name} ${order.size}`}
+      value={value}
+      title={value}
+      placeholder="Add a note"
+      onChange={(e) => setValue(e.target.value)}
+      onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+      onBlur={() => {
+        if (value.trim() === saved.trim()) return;
+        update.mutate(
+          { id: order.id, patch: { notes: value.trim() } },
+          { onSuccess: () => toast.success("Note saved"), onError: (e) => toast.error((e as Error).message) },
+        );
+      }}
+      className="w-full rounded-md border-2 border-foreground/30 bg-background px-2 py-1 text-xs focus:border-foreground"
+    />
   );
 }
