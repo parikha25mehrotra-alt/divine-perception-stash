@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AppShell, Panel } from "@/components/AppShell";
+import { MaterialPhoto } from "@/components/MaterialPhoto";
 import { UNIT_LABEL, isLow, useMaterials, useUpdateMaterial, type MaterialRow } from "@/lib/inventory-store";
 import { isColourName } from "@/lib/units";
 
@@ -115,7 +116,10 @@ function StockCell({ items }: { items: MaterialRow[] | undefined }) {
   return (
     <div className="flex flex-col gap-1">
       {items.map((m) => (
-        <QtyChip key={m.id} m={m} />
+        <div key={m.id} className="flex items-center gap-1.5">
+          <MaterialPhoto m={m} size="h-7 w-7" />
+          <QtyChip m={m} />
+        </div>
       ))}
     </div>
   );
