@@ -7,7 +7,7 @@ import {
   patternRecipe,
   planDeductions,
 } from "./deductions";
-import type { CostSettings } from "./deductions";
+import type { CostSettings, Deduction } from "./deductions";
 import { BRA_MAIN_MAP, BRIEF_MAP } from "./inventory-data";
 
 export { planDeductions, patternRecipe, DEFAULT_COST_SETTINGS, normalizeCostSettings, recipeSize, BRIEF_IN_TO_CHART, INDIAN_BRIEF_SIZES } from "./deductions";
@@ -477,6 +477,94 @@ export function useDeleteDesign() {
 }
 
 
+/* ── Order stock moves: what each order took out or put in, so it can be undone ── */
+
+/** Saved in app_settings as "order_moves:<order id>" (same idea as the material photos). */
+export type OrderMoves = {
+  kind: "cut" | "ready" | "return_logged";
+  /** Raw materials taken out of stock (put back on undo). */
+  materials: { id: number; amount: number; label: string }[];
+  /** Ready-made pieces: −n taken out, +n put in. */
+  readyMade: number;
+};
+
+const movesKey = (orderId: string) => `order_moves:${orderId}`;
+
+async function saveMoves(orderId: string, moves: OrderMoves) {
+  // Never fail an order because of this note; undo then falls back to an estimate.
+  const { error } = await db.from("app_settings").upsert({ key: movesKey(orderId), value: moves });
+  if (error) console.warn("Could not save order moves", error);
+}
+
+async function readMoves(orderId: string): Promise<OrderMoves | null> {
+  const { data } = await db.from("app_settings").select("value").eq("key", movesKey(orderId)).maybeSingle();
+  return (data?.value as OrderMoves | undefined) ?? null;
+}
+
+/** Take materials out of stock using fresh quantities. Checks everything first, so a shortfall never half-deducts. */
+async function takeMaterials(deductions: Deduction[]) {
+  const ids = [...new Set(deductions.map((d) => d.materialId))];
+  if (ids.length === 0) return;
+  const { data, error } = await db.from("materials").select("id, name, quantity").in("id", ids);
+  if (error) throw error;
+  const stock = new Map<number, { name: string; qty: number }>(
+    (data ?? []).map((m: { id: number; name: string; quantity: number }) => [m.id, { name: m.name, qty: Number(m.quantity) }]),
+  );
+  for (const d of deductions) {
+    const m = stock.get(d.materialId);
+    if (!m) throw new Error(`${d.label} is not linked to a stock material`);
+    if (m.qty < d.amount - 1e-9) throw new Error(`Not enough ${m.name} for ${d.label}`);
+    m.qty -= d.amount;
+  }
+  for (const [id, m] of stock) {
+    const { error: e } = await db.from("materials").update({ quantity: Math.max(0, m.qty) }).eq("id", id);
+    if (e) throw e;
+  }
+}
+
+/** Put materials back into stock. */
+async function putBackMaterials(items: { id: number; amount: number }[]) {
+  const ids = [...new Set(items.map((i) => i.id))];
+  if (ids.length === 0) return;
+  const { data, error } = await db.from("materials").select("id, quantity").in("id", ids);
+  if (error) throw error;
+  const stock = new Map<number, number>((data ?? []).map((m: { id: number; quantity: number }) => [m.id, Number(m.quantity)]));
+  for (const i of items) if (stock.has(i.id)) stock.set(i.id, stock.get(i.id)! + i.amount);
+  for (const [id, qty] of stock) {
+    const { error: e } = await db.from("materials").update({ quantity: qty }).eq("id", id);
+    if (e) throw e;
+  }
+}
+
+/** Remove pieces from ready-made stock (used when undoing a return). */
+async function takeReadyMade(designId: number, productType: string, size: string, qty: number) {
+  const { data, error } = await db
+    .from("ready_made_inventory")
+    .select("id, quantity")
+    .eq("design_id", designId)
+    .eq("product_type", productType)
+    .eq("size", size)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data || Number(data.quantity) < qty) {
+    throw new Error("Those pieces are no longer in ready-made stock (already sold?), so this can't be undone.");
+  }
+  const { error: e } = await db
+    .from("ready_made_inventory")
+    .update({ quantity: Number(data.quantity) - qty, updated_at: new Date().toISOString() })
+    .eq("id", data.id);
+  if (e) throw e;
+}
+
+const asMoves = (deductions: Deduction[]) =>
+  deductions.map((d) => ({ id: d.materialId, amount: d.amount, label: d.label }));
+
+function invalidateStock(qc: ReturnType<typeof useQueryClient>) {
+  qc.invalidateQueries({ queryKey: ["materials"] });
+  qc.invalidateQueries({ queryKey: ["orders"] });
+  qc.invalidateQueries({ queryKey: ["ready_made_inventory"] });
+}
+
 export function useRecordOrder() {
   const qc = useQueryClient();
   return useMutation({
@@ -494,10 +582,10 @@ export function useRecordOrder() {
       /** New cutting, existing ready-made stock, or an already-cut unfinished piece. */
       fulfillment?: "materials" | "ready" | "unfinished";
       /** The original partial order to complete, rather than creating a duplicate. */
-           unfinishedOrderId?: string;
+      unfinishedOrderId?: string;
       /** Bra or brief that ships as part of a set. */
       inSet?: boolean;
-    }) => {
+    }): Promise<string> => {
       const status = input.status ?? "completed";
       const fulfillment = input.fulfillment ?? "materials";
 
@@ -511,68 +599,58 @@ export function useRecordOrder() {
           p_notes: input.notes,
         });
         if (error) throw error;
+        await saveMoves(data as string, { kind: "ready", materials: [], readyMade: -input.quantity });
         return data as string;
       }
 
-      const deductions = fulfillment === "unfinished"
-        ? []
-        : planDeductions(
-            input.productType,
-            input.size,
-            input.quantity,
-            input.design,
-            input.materials,
-                      input.cost,
-            input.patterns,
-            { inSet: input.inSet ?? false },
-          );
-      if (fulfillment === "materials" && !patternRecipe(input.productType, input.size, input.design, input.patterns)) {
-        throw new Error(`No saved ${input.productType} chart for size ${input.size}. Sync Patterns before recording.`);
-      }
-
-      // Check the whole order first so a known shortfall cannot leave a half-deducted order.
-      for (const d of deductions) {
-        const current = input.materials.find((m) => m.id === d.materialId);
-        if (!current) throw new Error(`${d.label} is not linked to a stock material`);
-        if (Number(current.quantity) < d.amount) {
-          throw new Error(`Not enough ${current.name} for ${d.label}`);
-        }
-      }
-      for (const d of deductions) {
-        const current = input.materials.find((m) => m.id === d.materialId)!;
-        const next = Number(current.quantity) - d.amount;
-        const { error } = await db.from("materials").update({ quantity: next }).eq("id", d.materialId);
-        if (error) throw error;
-        current.quantity = next;
-      }
       if (fulfillment === "unfinished" && input.unfinishedOrderId) {
-        const { error } = await db.from("orders").update({
-          status: "completed",
-          notes: input.notes || "Finished an unfinished piece",
-        }).eq("id", input.unfinishedOrderId).eq("status", "partial");
+        // Keep the note written when it was cut, and add today's note after it.
+        const { data: prev } = await db.from("orders").select("notes").eq("id", input.unfinishedOrderId).maybeSingle();
+        const notes = [prev?.notes, input.notes || "Finished an unfinished piece"].filter(Boolean).join(" · ");
+        const { error } = await db
+          .from("orders")
+          .update({ status: "completed", notes })
+          .eq("id", input.unfinishedOrderId)
+          .eq("status", "partial");
         if (error) throw error;
         return input.unfinishedOrderId;
       }
+
+      if (fulfillment === "materials" && !patternRecipe(input.productType, input.size, input.design, input.patterns)) {
+        throw new Error(`No saved ${input.productType} chart for size ${input.size}. Sync Patterns before recording.`);
+      }
+      const deductions =
+        fulfillment === "unfinished"
+          ? []
+          : planDeductions(input.productType, input.size, input.quantity, input.design, input.materials, input.cost, input.patterns, {
+              inSet: input.inSet ?? false,
+            });
+      await takeMaterials(deductions);
+
       const mainUsed = deductions.find((d) => d.label === "Main fabric")?.amount ?? 0;
-      const { data, error } = await db.from("orders").insert({
-        design_id: input.design.id,
-        design_name: input.design.name,
-        product_type: input.productType,
-        size: input.size,
-        quantity: input.quantity,
-        channel: input.channel,
-        notes: input.notes,
-        fabric_used: mainUsed,
-        status,
-      }).select("id").single();
-      if (error) throw error;
+      const { data, error } = await db
+        .from("orders")
+        .insert({
+          design_id: input.design.id,
+          design_name: input.design.name,
+          product_type: input.productType,
+          size: input.size,
+          quantity: input.quantity,
+          channel: input.channel,
+          notes: input.notes,
+          fabric_used: mainUsed,
+          status,
+        })
+        .select("id")
+        .single();
+      if (error) {
+        await putBackMaterials(asMoves(deductions)); // the order didn't save, so nothing should stay deducted
+        throw error;
+      }
+      await saveMoves(data.id, { kind: "cut", materials: asMoves(deductions), readyMade: 0 });
       return data.id as string;
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["materials"] });
-      qc.invalidateQueries({ queryKey: ["orders"] });
-      qc.invalidateQueries({ queryKey: ["ready_made_inventory"] });
-    },
+    onSuccess: () => invalidateStock(qc),
   });
 }
 
@@ -584,14 +662,14 @@ export function useMarkOrderReturned() {
       const { error } = await db.rpc("mark_order_returned", { p_order_id: id });
       if (error) throw error;
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["orders"] });
-      qc.invalidateQueries({ queryKey: ["ready_made_inventory"] });
-    },
+    onSuccess: () => invalidateStock(qc),
   });
 }
 
-/** Log a returned piece even when its original order was never entered here. */
+/**
+ * Log a returned piece whose order was never entered here.
+ * With `deduct`, its materials come out of stock now (it was made from this stock but never recorded).
+ */
 export function useLogReturnedPiece() {
   const qc = useQueryClient();
   return useMutation({
@@ -602,8 +680,23 @@ export function useLogReturnedPiece() {
       quantity: number;
       channel: string;
       notes: string;
-    }) => {
-      const { error } = await db.rpc("log_returned_order", {
+      deduct: boolean;
+      materials: MaterialRow[];
+      patterns: PatternRow[];
+      cost: CostSettings;
+      inSet?: boolean;
+    }): Promise<string> => {
+      let deductions: Deduction[] = [];
+      if (input.deduct) {
+        if (!patternRecipe(input.productType, input.size, input.design, input.patterns)) {
+          throw new Error(`No saved ${input.productType} chart for size ${input.size}, so its materials can't be deducted.`);
+        }
+        deductions = planDeductions(input.productType, input.size, input.quantity, input.design, input.materials, input.cost, input.patterns, {
+          inSet: input.inSet ?? false,
+        });
+        await takeMaterials(deductions);
+      }
+      const { data, error } = await db.rpc("log_returned_order", {
         p_design_id: input.design.id,
         p_product_type: input.productType,
         p_size: input.size,
@@ -612,15 +705,120 @@ export function useLogReturnedPiece() {
         p_notes: input.notes,
         p_external_ref: null,
       });
-      if (error) throw error;
+      if (error) {
+        await putBackMaterials(asMoves(deductions));
+        throw error;
+      }
+      const id = data as string;
+      const mainUsed = deductions.find((d) => d.label === "Main fabric")?.amount ?? 0;
+      if (mainUsed > 0) await db.from("orders").update({ fabric_used: mainUsed }).eq("id", id);
+      await saveMoves(id, { kind: "return_logged", materials: asMoves(deductions), readyMade: input.quantity });
+      return id;
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["orders"] });
-      qc.invalidateQueries({ queryKey: ["ready_made_inventory"] });
-    },
+    onSuccess: () => invalidateStock(qc),
   });
 }
 
+/**
+ * Undo an order (or the return of an order) and put stock back.
+ * Orders saved before undo existed have no saved moves; their materials are estimated from today's recipe,
+ * and `confirm` is shown that estimate first.
+ */
+export function useUndoOrder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      orderId: string;
+      designs: DesignRow[];
+      materials: MaterialRow[];
+      patterns: PatternRow[];
+      cost: CostSettings;
+      confirm: (message: string) => boolean;
+    }): Promise<string | null> => {
+      const { data: o, error } = await db.from("orders").select("*").eq("id", input.orderId).maybeSingle();
+      if (error) throw error;
+      if (!o) throw new Error("That order is already gone.");
+      const order = o as OrderRow;
+      const moves = await readMoves(order.id);
+      const what = `${order.quantity} × ${order.design_name} ${order.product_type} ${order.size}`;
+      const nameOf = (id: number) => input.materials.find((m) => m.id === id)?.name ?? `material #${id}`;
+      const unitOf = (id: number) => UNIT_LABEL[input.materials.find((m) => m.id === id)?.unit ?? "count"] ?? "";
+      const listOf = (items: { id: number; amount: number }[]) =>
+        items.length === 0
+          ? "  (no materials)"
+          : items.map((i) => `  + ${i.amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })} ${unitOf(i.id)} ${nameOf(i.id)}`).join("\n");
+      const removeOrder = async () => {
+        const { error: e } = await db.from("orders").delete().eq("id", order.id);
+        if (e) throw e;
+        await db.from("app_settings").delete().eq("key", movesKey(order.id));
+      };
+
+      // 1) A real order that was later marked returned: undo only the return.
+      const markedReturn =
+        order.status === "returned" && (moves ? moves.kind !== "return_logged" : Number(order.fabric_used) > 0);
+      if (markedReturn) {
+        if (!input.confirm(`Undo the return of ${what}?\n\nIt goes back to "completed" and ${order.quantity} piece(s) leave ready-made stock.`)) return null;
+        if (order.design_id == null) throw new Error("This order has no design, so its ready-made stock can't be found.");
+        await takeReadyMade(order.design_id, order.product_type, order.size, order.quantity);
+        const { error: e } = await db.from("orders").update({ status: "completed", returned_to_ready_made: false }).eq("id", order.id);
+        if (e) throw e;
+        return "Return undone";
+      }
+
+      // 2) A piece logged straight in as returned.
+      if (order.status === "returned") {
+        const back = moves?.materials ?? [];
+        if (!input.confirm(`Delete the returned ${what}?\n\n${order.quantity} piece(s) leave ready-made stock.${back.length ? `\nMaterials put back:\n${listOf(back)}` : ""}`)) return null;
+        if (order.design_id == null) throw new Error("This order has no design, so its ready-made stock can't be found.");
+        await takeReadyMade(order.design_id, order.product_type, order.size, order.quantity);
+        await putBackMaterials(back);
+        await removeOrder();
+        return "Return deleted";
+      }
+
+      // 3) Sold from ready-made stock: the pieces go back on the shelf.
+      const fromReady = moves ? moves.kind === "ready" : (order.notes ?? "").includes("Fulfilled from ready-made inventory");
+      if (fromReady) {
+        if (!input.confirm(`Delete the order ${what}?\n\n${order.quantity} piece(s) go back into ready-made stock. No materials change.`)) return null;
+        if (order.design_id == null) throw new Error("This order has no design, so its ready-made stock can't be found.");
+        const { error: e } = await db.rpc("add_ready_made_stock", {
+          p_design_id: order.design_id,
+          p_product_type: order.product_type,
+          p_size: order.size,
+          p_quantity: order.quantity,
+        });
+        if (e) throw e;
+        await removeOrder();
+        return "Order deleted · pieces back in ready-made stock";
+      }
+
+      // 4) Cut from raw stock (completed or unfinished): put the materials back.
+      let back = moves?.materials ?? null;
+      let estimated = false;
+      if (!back) {
+        estimated = true;
+        const design = input.designs.find((d) => d.id === order.design_id);
+        const type = order.product_type === "brief" ? "brief" : "bra";
+        back =
+          design && patternRecipe(type, order.size, design, input.patterns)
+            ? asMoves(
+                planDeductions(type, order.size, order.quantity, design, input.materials, input.cost, input.patterns, {
+                  inSet: (order.external_ref ?? "").toUpperCase().startsWith("SET_"),
+                }),
+              )
+            : [];
+      }
+      const note = estimated
+        ? "\n\nThis order was saved before undo existed, so these amounts are worked out from today's recipe and chart:"
+        : "\n\nMaterials put back:";
+      if (!input.confirm(`Delete the order ${what}?${note}\n${listOf(back)}`)) return null;
+      await putBackMaterials(back);
+      await removeOrder();
+      return "Order deleted · materials put back";
+    },
+    onSuccess: () => invalidateStock(qc),
+  });
+}
 /** Finish an unfinished order without deducting its already-consumed materials again. */
 export function useUpdateOrder() {
   const qc = useQueryClient();
