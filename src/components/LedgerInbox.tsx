@@ -139,14 +139,7 @@ function ItemRow({ it, materials, onDone }: { it: LedgerItem; materials: Materia
   return (
     <li className="space-y-2 border-b border-foreground/20 py-3">
            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        {it.image_url ? (
-          <img
-            src={it.image_url}
-            alt={it.name}
-            loading="lazy"
-            className="h-10 w-10 self-center rounded-lg border-4 border-foreground bg-white object-cover"
-          />
-        ) : null}
+     
         {it.image_url ? (
           <img
             src={it.image_url}
