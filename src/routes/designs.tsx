@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { MaterialPicker, PART_CATEGORIES } from "@/components/MaterialPicker";
+import { MaterialPhoto } from "@/components/MaterialPhoto";
 import { fabricMetres } from "@/lib/units";
 import {
   DEFAULT_COST_SETTINGS,
@@ -173,8 +174,13 @@ function DesignsPage() {
               {designs.map((d) => (
                 <tr key={d.id} className="border-t-2 border-foreground/20 align-top">
                   <td className="p-3">
-                    <strong>{d.name}</strong>
-                    <span className="block text-xs text-muted-foreground">{d.notes}</span>
+                    <div className="flex items-center gap-3">
+                      <MaterialPhoto m={materials.find((m) => m.id === d.main_fabric_id)} size="h-12 w-12" />
+                      <div>
+                        <strong>{d.name}</strong>
+                        <span className="block text-xs text-muted-foreground">{d.notes}</span>
+                      </div>
+                    </div>
                   </td>
                   {LIST_PARTS.map((p) => {
                     const currentId = d[p.key];
@@ -200,7 +206,7 @@ function DesignsPage() {
                               },
                             )
                           }
-                        />                        <span className={`mt-1 block text-xs ${low ? "font-bold text-destructive" : "text-muted-foreground"}`}>
+                        />                        <span className={`mt-1 flex items-center gap-1.5 text-xs ${low ? "font-bold text-destructive" : "text-muted-foreground"}`}>                           {current ? <MaterialPhoto m={current} size="h-6 w-6" /> : null}
                           {current
                             ? `${qty.toLocaleString()} ${UNIT_LABEL[current.unit] ?? current.unit} left${low ? " · low" : ""}`
                             : "not set"}
@@ -248,6 +254,7 @@ function DesignsPage() {
                     tier === "critical" ? "bg-destructive" : tier === "brief_low" ? "bg-accent" : "bg-secondary"
                   }`}
                 />
+                <MaterialPhoto m={main} size="h-16 w-16" />
                 <div className="flex-1">
                   <h2 className="font-display text-2xl leading-tight">{d.name}</h2>
                   <p className="text-xs text-muted-foreground">{d.notes}</p>
